@@ -1,0 +1,38 @@
+{
+  "name": "cours-memo",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Plateforme intelligente de transcription de cours — enregistrer, transcrire, organiser et exporter ses cours.",
+  "engines": {
+    "node": ">= 20.19"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "icons": "node scripts/icons.mjs"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^3.7.5",
+    "@supabase/supabase-js": "^2.76.0",
+    "idb": "^8.0.3",
+    "jspdf": "^3.0.3",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "react-router-dom": "^7.9.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.36.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "eslint": "^9.36.0",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.20",
+    "globals": "^16.4.0",
+    "sharp": "^0.34.4",
+    "vite": "^7.1.0",
+    "vite-plugin-pwa": "^1.0.3"
+  }
+}

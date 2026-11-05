@@ -1,0 +1,70 @@
+/**
+ * Création du moteur Whisper local (transformers.js / ONNX Runtime Web).
+ * Exécuté dans le worker. Les poids sont mis en cache par le navigateur :
+ * après le premier téléchargement, la transcription locale est possible
+ * hors ligne (c'est le seul mode réellement "offline" de l'app).
+ */
+import { pipeline, env } from '@huggingface/transformers';
+
+// Les modèles sont servis par le Hub Hugging Face, jamais depuis /src.
+env.allowLocalModels = false;
+env.backends.onnx.wasm.proxy = false;
+
+export const LANGUAGE_CODES = {
+  fr: 'french',
+  en: 'english',
+  es: 'spanish',
+  de: 'german',
+  it: 'italian',
+  pt: 'portuguese',
+  nl: 'dutch',
+  ru: 'russian',
+  ar: 'arabic',
+  zh: 'chinese',
+  tr: 'turkish',
+};
+
+export async function createWhisperEngine({ modelId, language, onStatus }) {
+  // WebAssembly multithread si le contexte est isolé (voir vite.config : COOP/COEP)
+  try {
+    const isolated = typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated;
+    env.backends.onnx.wasm.numThreads = isolated ? Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)) : 1;
+  } catch {
+    env.backends.onnx.wasm.numThreads = 1;
+  }
+
+  onStatus?.('model-loading', { modelId });
+  const asr = await pipeline('automatic-speech-recognition', modelId, {
+    device: 'wasm',
+    dtype: 'q8',
+    progress_callback: (p) => {
+      if (p?.status === 'progress' && p.file) {
+        onStatus?.('model-download', {
+          file: p.file,
+          progress: Math.round(p.progress || 0),
+          loaded: p.loaded,
+          total: p.total,
+        });
+      } else if (p?.status) {
+        onStatus?.('model-progress', { stage: p.status, file: p.file });
+      }
+    },
+  });
+
+  onStatus?.('warming-up');
+  // Préchauffage court : force la compilation des kernels (détection PID TokFree etc.)
+  await asr(new Float32Array(16000), { language: undefined, task: 'transcribe' });
+
+  onStatus?.('ready');
+  return {
+    async transcribe(pcm) {
+      if (!pcm || pcm.length === 0) return '';
+      const requested = language && language !== 'auto' ? LANGUAGE_CODES[language] || language : undefined;
+      const output = await asr(pcm, {
+        language: requested,
+        task: 'transcribe',
+      });
+      return output?.text || '';
+    },
+  };
+}

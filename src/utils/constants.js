@@ -1,0 +1,144 @@
+/** Constantes applicatives — listes de choix, catalogue de modèles, réglages par défaut. */
+
+export const APP = {
+  name: 'CoursMemo',
+  version: '0.1.0',
+  tagline: 'Enregistrez vos cours, gardez le texte.',
+};
+
+/** Matières proposées pour classer les cours. */
+export const SUBJECTS = [
+  'Général',
+  'Mathématiques',
+  'Physique',
+  'Chimie',
+  'Biologie',
+  'Informatique',
+  'Histoire',
+  'Géographie',
+  'Philosophie',
+  'Littérature',
+  'Langues',
+  'Économie',
+  'Droit',
+  'Médecine',
+  'Autre',
+];
+
+/**
+ * Langues couvertes par Whisper (multilingue). `whisper` = code attendu par le
+ * modèle ; null = laisse le modèle détecter la langue.
+ */
+export const LANGUAGES = [
+  { code: 'auto', label: 'Détection automatique', whisper: 'auto' },
+  { code: 'fr', label: 'Français', whisper: 'french' },
+  { code: 'en', label: 'Anglais', whisper: 'english' },
+  { code: 'es', label: 'Espagnol', whisper: 'spanish' },
+  { code: 'de', label: 'Allemand', whisper: 'german' },
+  { code: 'it', label: 'Italien', whisper: 'italian' },
+  { code: 'pt', label: 'Portugais', whisper: 'portuguese' },
+  { code: 'nl', label: 'Néerlandais', whisper: 'dutch' },
+  { code: 'ru', label: 'Russe', whisper: 'russian' },
+  { code: 'ar', label: 'Arabe', whisper: 'arabic' },
+  { code: 'zh', label: 'Chinois', whisper: 'chinese' },
+  { code: 'tr', label: 'Turc', whisper: 'turkish' },
+];
+
+export function languageLabel(code) {
+  return LANGUAGES.find((l) => l.code === code)?.label || code;
+}
+
+/** Modèles Whisper exécutables localement (WebAssembly). */
+export const WHISPER_MODELS = [
+  {
+    id: 'Xenova/whisper-tiny',
+    label: 'Whisper Tiny',
+    size: '≈ 45 Mo',
+    note: 'Rapide, fonctionne avec des téléphones modestes.',
+  },
+  {
+    id: 'Xenova/whisper-base',
+    label: 'Whisper Base',
+    size: '≈ 85 Mo',
+    note: 'Meilleure précision, un peu plus lent.',
+  },
+  {
+    id: 'Xenova/whisper-small',
+    label: 'Whisper Small',
+    size: '≈ 250 Mo',
+    note: 'Précision supérieure — recommandé sur ordinateur.',
+  },
+];
+
+export function modelInfo(id) {
+  return WHISPER_MODELS.find((m) => m.id === id) || WHISPER_MODELS[0];
+}
+
+/** Réglages par défaut (persistés dans IndexedDB). */
+export const DEFAULT_SETTINGS = {
+  theme: 'system', // 'system' | 'light' | 'dark'
+  defaultSubject: 'Général',
+  transcription: {
+    mode: 'local', // 'local' | 'remote'
+    language: 'auto',
+    modelId: 'Xenova/whisper-tiny',
+  },
+  remote: {
+    url: '',
+    model: 'whisper-1',
+    key: '',
+    consent: false,
+  },
+  translation: {
+    url: '',
+    key: '',
+  },
+  sync: {
+    url: '',
+    anchor: '', // clé "anon" Supabase (publique par conception, protégée par RLS)
+  },
+};
+
+/** Messages d'erreur du microphone, rédigés pour un étudiant. */
+export const MIC_ERRORS = {
+  NotAllowedError:
+    "L'accès au microphone a été refusé. Autorisez le micro pour ce site (icône dans la barre d'adresse) puis réessayez.",
+  PermissionDeniedError: MIC_ERRORS.NotAllowedError,
+  NotFoundError: 'Aucun microphone n’a été détecté sur cet appareil.',
+  NotReadableError: 'Le microphone est déjà utilisé par une autre application ou est indisponible.',
+  OverconstrainedError: "La configuration audio n'est pas supportée par ce micro.",
+  SecurityError: 'Le micro exige une connexion sécurisée (https) ou localhost.',
+  AbortError: "Le démarrage de l'enregistrement a été interrompu.",
+};
+
+export function micErrorToMessage(err) {
+  if (!err || typeof err !== 'object') return String(err || 'Erreur inconnue du micro.');
+  if (err.name === 'TypeError') {
+    return 'MediaRecorder ou le microphone n’est pas disponible dans ce navigateur. Essayez Chrome.';
+  }
+  return MIC_ERRORS[err.name] || `Erreur du microphone : ${err.name || 'inconnue'}`;
+}
+
+/** Messages pour les erreurs MediaRecorder (événement error du recorder). */
+export function recorderErrorToMessage(err) {
+  const name = err?.name || '';
+  if (name === 'NotSupportedError') {
+    return "Ce navigateur ne supporte pas l'enregistrement audio. Essayez Chrome ou Edge.";
+  }
+  if (name === 'SecurityError') {
+    return 'Un contexte sécurisé (https ou localhost) est requis pour enregistrer.';
+  }
+  const msg = err?.message || String(err || 'erreur inconnue');
+  return `Erreur d'enregistrement : ${msg}`;
+}
+
+/** Au-delà de cette durée, la transcription différée locale est refusée (mémoire). */
+export const MAX_RETRO_TX_DURATION_MS = 4 * 60 * 60 * 1000;
+
+/** Fenêtres d'extraction des segments de transcription (sources 16 kHz). */
+export const SEGMENTER = {
+  minMs: 5000,
+  targetMaxMs: 15000,
+  hardMaxMs: 22000,
+  silenceWindowMs: 2600,
+};
