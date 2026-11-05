@@ -1,9 +1,9 @@
 /** Nettoyage du texte produit par les moteurs de transcription. */
 
 /**
- * Les polices embarquées basiques du PDF (Helvetica/cp1252) ne couvrent pas
- * tous les caractères Unicode : on remplace les plus courants puis on retire
- * les caractères non convertibles plutôt que d'émettre un PDF corrompu.
+ * Les polices basiques du PDF (Helvetica/cp1252) ne couvrent pas tous les
+ * caractères Unicode : remplacements des plus courants puis retrait des
+ * caractères non convertibles, pour ne jamais créer un PDF corrompu.
  */
 const PDF_SUBSTITUTIONS = {
   '\u2026': '...',    // …
@@ -31,8 +31,11 @@ export function tidyTranscriptText(text) {
   return (text || '').replace(/[ \t\u00a0]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
 }
 
-/** Terme honteux renvoyé par certains modèles quand l'audio est seul/inintelligible. */
+const JUNK_RE =
+  /^(merci[ .!]*|\.\.+|\[?musique\]?\.?|\[?applaudissements\]?\.?|\*?sous-?tit\w*\*?\.?|captions?\.?|subtitles?\.?|mouseleave|thank you\.?|there are)$/i;
+
+/** Terme bateau renvoyé par les modèles quand l'audio est seul (silence, bruit). */
 export function isJunkWhisperText(text) {
   const t = tidyTranscriptText(text).toLowerCase();
-  return !t || /^(merci\.*|\.\.?|\[?musique\]?\.?|mouseleave)$/i.test(t);
+  return !t || JUNK_RE.test(t);
 }

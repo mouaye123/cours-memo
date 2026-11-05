@@ -101,13 +101,28 @@ export default function Record() {
             </span>
           </div>
           <p className="help">
-            La transcription tourne sur votre appareil. Au premier lancement, le modèle se télécharge
-            une fois (~{modelInfo(settings?.transcription?.modelId).size}) puis reste disponible hors ligne.
+            La transcription tourne sur votre appareil. Au premier lancement, le modèle se
+            télécharge une fois ({modelInfo(settings?.transcription?.modelId).size}) puis reste
+            disponible hors ligne.
           </p>
           <button className="btn primary block large" onClick={start} disabled={starting || !secure}>
             {starting ? <Spinner size={18} /> : <Icon name="mic" size={20} />}
             {starting ? 'Préparation du micro…' : 'Lancer l’enregistrement'}
           </button>
+          {rec.sessionError && (
+            <div className="note warn">
+              <Icon name="alert" size={16} />
+              <div>
+                {rec.sessionError}
+                {(rec.prep.mic === 'rejected' || rec.prep.mic === 'error') && (
+                  <div className="tiny" style={{ marginTop: 4 }}>
+                    Astuce : cliquez sur l'icône micro dans la barre d'adresse pour autoriser ce
+                    site, puis relancez.
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
           {rec.interrupted && (
             <p className="note warn">
               <Icon name="warn" size={16} />

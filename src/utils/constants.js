@@ -100,10 +100,12 @@ export const DEFAULT_SETTINGS = {
 };
 
 /** Messages d'erreur du microphone, rédigés pour un étudiant. */
+const MIC_NOT_ALLOWED =
+  "L'accès au microphone a été refusé. Autorisez le micro pour ce site (icône dans la barre d'adresse) puis réessayez.";
+
 export const MIC_ERRORS = {
-  NotAllowedError:
-    "L'accès au microphone a été refusé. Autorisez le micro pour ce site (icône dans la barre d'adresse) puis réessayez.",
-  PermissionDeniedError: MIC_ERRORS.NotAllowedError,
+  NotAllowedError: MIC_NOT_ALLOWED,
+  PermissionDeniedError: MIC_NOT_ALLOWED,
   NotFoundError: 'Aucun microphone n’a été détecté sur cet appareil.',
   NotReadableError: 'Le microphone est déjà utilisé par une autre application ou est indisponible.',
   OverconstrainedError: "La configuration audio n'est pas supportée par ce micro.",

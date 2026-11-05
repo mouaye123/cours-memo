@@ -2,7 +2,7 @@
  * Coquille applicative : en-tête (mobile), barre latérale (desktop),
  * navigation basse (mobile), bandeau d'enregistrement actif.
  */
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate, Outlet } from 'react-router-dom';
 import { useMemo } from 'react';
 import { Icon } from './Icon.jsx';
 import { useOnline } from '../hooks/useOnline.js';
@@ -95,7 +95,7 @@ function StatusBits() {
   );
 }
 
-export function Shell({ children }) {
+export function Shell() {
   const location = useLocation();
   const rec = useRecorder();
   const isRecording = rec.phase === 'recording';
@@ -152,7 +152,7 @@ export function Shell({ children }) {
           </div>
         </header>
 
-        <main className="app-main">{children}</main>
+        <main className="app-main">{<Outlet />}</main>
 
         <footer className="footer-app">
           {APP.name} v{APP.version} — vos données restent sur cet appareil.
