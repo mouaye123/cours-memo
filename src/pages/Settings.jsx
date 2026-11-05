@@ -43,6 +43,8 @@ export default function Settings() {
   if (!settings) return <Spinner />;
 
   const t = settings;
+  /* États occupés du client : idle | starting | warming | ready | error */
+  const probeBusy = modelProbe.status === 'starting' || modelProbe.status === 'warming';
 
   return (
     <div className="stack">
@@ -128,9 +130,9 @@ export default function Settings() {
         <div>
           <button
             className="btn primary"
-            disabled={modelProbe.status === 'running' || !support.current.webassembly}
+            disabled={probeBusy || !support.current.webassembly}
             onClick={async () => {
-              setModelProbe({ status: 'running', progress: 0, detail: 'Démarrage…' });
+              setModelProbe({ status: 'starting', progress: 0, detail: 'Démarrage…' });
               const client = new RecognizerClient();
               probeRef.current = client;
               const off = client.onStatus(() => {
@@ -138,7 +140,7 @@ export default function Settings() {
                 setModelProbe({
                   status: client.status,
                   progress: Number(d?.progress || 0),
-                  detail: d?.file,
+                  detail: typeof d === 'string' ? d : (d?.file ?? null),
                 });
               });
               try {
@@ -156,13 +158,21 @@ export default function Settings() {
               }
             }}
           >
-            {modelProbe.status === 'running' ? <Spinner size={16} /> : <Icon name="download" size={17} />}
-            {modelProbe.status === 'running' ? 'Préparation…' : 'Télécharger / vérifier le modèle'}
+            {probeBusy ? <Spinner size={16} /> : <Icon name="download" size={17} />}
+            {probeBusy ? 'Préparation…' : 'Télécharger / vérifier le modèle'}
           </button>
-          {modelProbe.status === 'running' && (
+          {modelProbe.status !== 'idle' && (
             <>
               <ProgressBar value={modelProbe.progress} />
-              <p className="help">{modelProbe.detail}</p>
+              <p className="help">
+                {modelProbe.status === 'starting'
+                  ? `Chargement du modèle — ${modelProbe.detail || '…'} (${modelProbe.progress} %)`
+                  : modelProbe.status === 'warming'
+                    ? 'Premier test du modèle en cours — quelques secondes.'
+                    : modelProbe.status === 'error'
+                      ? `Échec : ${modelProbe.detail}. Réessayez en ligne si le modèle n'est pas déjà installé.`
+                      : `${modelProbe.detail || ''}`}
+              </p>
             </>
           )}
           {!online && (
