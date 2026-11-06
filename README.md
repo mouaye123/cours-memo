@@ -89,6 +89,11 @@ changer d'adaptateur quand un build whisper.cpp-WASM devra être intégré.
 Voir `docs/CONFIGURATION.md` : transcription distante (OpenAI/Groq/perso),
 LibreTranslate, Supabase (comptes) politiques RLS.
 
+## Tests manuels
+
+`docs/MANUAL-TESTS.md` — checklist pas à pas pour le micro, l'Android réel, la PWA
+installée et le mode hors ligne (ce qu'un agent ne peut pas automatiser).
+
 ## Feuille de route
 
 `docs/ROADMAP.md` — v0.2 synchronisation Supabase opt-in, v0.3 traduction locale,

@@ -31,11 +31,29 @@ function NotFound() {
 
 /** Écran d'amorçage pendant que les réglages sortent d'IndexedDB. */
 function Boot({ children }) {
-  const { ready } = useSettings();
+  const { ready, error } = useSettings();
   if (!ready) {
     return (
       <div style={{ display: 'grid', placeItems: 'center', minHeight: '70dvh' }}>
-        <div style={{ textAlign: 'center', color: 'var(--text-2)' }}>Chargement…</div>
+        {error ? (
+          <EmptyState
+            icon="warn"
+            title="Impossible d'ouvrir le stockage local"
+            action={
+              <button className="btn primary" onClick={() => window.location.reload()}>
+                Réessayer
+              </button>
+            }
+          >
+            IndexedDB a refusé l'accès (navigation privée, session limitée ou stockage
+            désactivé). Vos cours restent sur cet appareil : CoursMemo a besoin de ce
+            stockage pour fonctionner.
+            <br />
+            <span className="tiny">{String(error?.message || error)}</span>
+          </EmptyState>
+        ) : (
+          <div style={{ textAlign: 'center', color: 'var(--text-2)' }}>Chargement…</div>
+        )}
       </div>
     );
   }
