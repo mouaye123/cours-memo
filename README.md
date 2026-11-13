@@ -84,6 +84,17 @@ changer d'adaptateur quand un build whisper.cpp-WASM devra être intégré.
 - Crash / fermeture forcée : à la réouverture, l'accueil propose de **reconstituer**
   l'enregistrement à partir des segments déjà sauvés.
 
+## En ligne
+
+L'app est publiée automatiquement sur **https://mouaye123.github.io/cours-memo/**
+à chaque push sur `main` (GitHub Actions, `.github/workflows/deploy.yml`).
+
+Installable comme PWA (Chrome/Edge → « Installer CoursMemo ») et utilisable hors
+ligne une fois le modèle Whisper téléchargé. Note honnête : GitHub Pages ne sert
+pas les en-têtes COOP/COEP, la transcription y tourne donc en **mono-thread WASM**
+(Whisper Tiny et Base restent réactifs ; Small est plus lent). En local
+(`npm run dev`), l'isolation multi-thread est active.
+
 ## Configuration (facultative)
 
 Voir `docs/CONFIGURATION.md` : transcription distante (OpenAI/Groq/perso),
