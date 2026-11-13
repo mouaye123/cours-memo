@@ -26,11 +26,13 @@ export const SUBJECTS = [
 ];
 
 /**
- * Langues couvertes par Whisper (multilingue). `whisper` = code attendu par le
- * modèle ; null = laisse le modèle détecter la langue.
+ * Langues couvertes par Whisper (multilingue). `whisper` = nom attendu par le
+ * modèle. PAS d'option « auto » ici : le moteur local (transformers.js)
+ * n'implémente pas la détection de langue et retomberait sur l'anglais
+ * (TODO présent dans la bibliothèque). Le moteur distant, lui, gère
+ * l'auto-détection côté serveur.
  */
 export const LANGUAGES = [
-  { code: 'auto', label: 'Détection automatique', whisper: 'auto' },
   { code: 'fr', label: 'Français', whisper: 'french' },
   { code: 'en', label: 'Anglais', whisper: 'english' },
   { code: 'es', label: 'Espagnol', whisper: 'spanish' },
@@ -80,7 +82,7 @@ export const DEFAULT_SETTINGS = {
   defaultSubject: 'Général',
   transcription: {
     mode: 'local', // 'local' | 'remote'
-    language: 'auto',
+    language: 'fr', // le moteur local n'a pas de détection auto (voir LANGUAGES)
     modelId: 'Xenova/whisper-tiny',
   },
   remote: {

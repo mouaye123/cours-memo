@@ -33,6 +33,12 @@ export async function createWhisperEngine({ modelId, language, onStatus }) {
     env.backends.onnx.wasm.numThreads = 1;
   }
 
+  // transformers.js n'implémente pas la détection automatique de langue :
+  // sans langue, le modèle force l'anglais (voir TODO dans la bibliothèque).
+  // Défaut assumé : français (app francophone) ; jamais d'anglais silencieux.
+  const requested =
+    language && language !== 'auto' ? LANGUAGE_CODES[language] || language : LANGUAGE_CODES.fr;
+
   onStatus?.('model-loading', { modelId });
   const asr = await pipeline('automatic-speech-recognition', modelId, {
     device: 'wasm',
@@ -53,13 +59,12 @@ export async function createWhisperEngine({ modelId, language, onStatus }) {
 
   onStatus?.('warming-up');
   // Préchauffage court : force la compilation des kernels (détection PID TokFree etc.)
-  await asr(new Float32Array(16000), { language: undefined, task: 'transcribe' });
+  await asr(new Float32Array(16000), { language: requested, task: 'transcribe' });
 
   onStatus?.('ready');
   return {
     async transcribe(pcm) {
       if (!pcm || pcm.length === 0) return '';
-      const requested = language && language !== 'auto' ? LANGUAGE_CODES[language] || language : undefined;
       const output = await asr(pcm, {
         language: requested,
         task: 'transcribe',

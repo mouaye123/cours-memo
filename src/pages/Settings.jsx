@@ -111,7 +111,7 @@ export default function Settings() {
             ))}
           </select>
         </Field>
-        <Field label="Langue du cours" hint="Améliore la précision ; « Détection automatique » convient pour les mélanges.">
+        <Field label="Langue du cours" hint="Le moteur local ne détecte pas la langue tout seul (limite de la bibliothèque) — choisissez la langue réelle du cours, sinon elle est transcrite dans une autre langue.">
           <select
             className="select"
             value={t.transcription.language}

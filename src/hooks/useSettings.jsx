@@ -30,7 +30,13 @@ export function SettingsProvider({ children }) {
     let alive = true;
     getSetting(SETTING_KEY)
       .then((value) => {
-        if (alive) setSettingsState(mergeDeep(DEFAULT_SETTINGS, value || {}));
+        if (!alive) return;
+        // Migration : l'ancien défaut 'auto' forçaient l'anglais côté Whisper
+        // (transformers.js n'implémente pas la détection de langue).
+        if (value?.transcription?.language === 'auto') {
+          value.transcription.language = 'fr';
+        }
+        setSettingsState(mergeDeep(DEFAULT_SETTINGS, value || {}));
       })
       .catch((e) => alive && setError(e));
     return () => {
