@@ -42,35 +42,15 @@ conception). La clé `service_role` ne doit **jamais** être collée dans le fro
 
 1. Créez un projet → Authentication → Providers → **Email** activé.
 2. Collez `URL` + `anon key` dans Paramètres → Compte & synchronisation.
-3. (Version v0.2 — synchronisation) Créez les tables **maintenant** pour être prêt :
-
-```sql
--- Politiques RLS : chaque compte ne voit que ses cours.
-create table if not exists courses (
-  id uuid primary key,
-  owner uuid not null references auth.users(id) on delete cascade,
-  title text not null,
-  subject text not null default 'Général',
-  language text not null default 'auto',
-  duration_ms bigint not null default 0,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  transcript jsonb not null default '{"segments":[]}',
-  storage_path text -- audio dans Supabase Storage (optionnel)
-);
-alter table courses enable row level security;
-
-create policy "courses_select_own" on courses for select
-  using (owner = auth.uid());
-create policy "courses_insert_own" on courses for insert
-  with check (owner = auth.uid());
-create policy "courses_update_own" on courses for update
-  using (owner = auth.uid());
-create policy "courses_delete_own" on courses for delete
-  using (owner = auth.uid());
-```
-
-4. (v0.2) Storage bucket `audios`, privé, politiques RLS par dossier `owner`.
+3. Exécutez les fichiers SQL prêts à l'emploi du dossier **`supabase/`** dans le
+   SQL Editor du projet (ordre et vérifications dans `supabase/README.md`) :
+   `0001_tables.sql` (table courses, index, `updated_at` auto) puis
+   `0002_rls.sql` (RLS + 4 politiques). Idempotents : les ré-exécuter ne casse
+   rien. Aucun SQL n'est requis pour les comptes de la version actuelle — ces
+   fichiers préparent la synchronisation v0.2.
+4. Bucket Storage `audios` : **non nécessaire aujourd'hui** — l'app n'envoie
+   jamais l'audio. Le fichier `0003_storage_audios_OPTIONNEL.sql` n'est à
+   exécuter que si vous décidez vous-même d'héberger vos enregistrements.
 
 > La synchronisation sera **opt-in** : aucun cours n'est envoyé même avec un compte
 > configuré, tant que l'utilisateur n'a pas activé « Synchroniser mes cours ».

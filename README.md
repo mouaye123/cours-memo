@@ -89,6 +89,9 @@ changer d'adaptateur quand un build whisper.cpp-WASM devra être intégré.
 Voir `docs/CONFIGURATION.md` : transcription distante (OpenAI/Groq/perso),
 LibreTranslate, Supabase (comptes) politiques RLS.
 
+Pour Supabase, les fichiers SQL prêts à exécuter sont dans **`supabase/`**
+(`README.md` du dossier : ordre d'exécution et vérifications).
+
 ## Tests manuels
 
 `docs/MANUAL-TESTS.md` — checklist pas à pas pour le micro, l'Android réel, la PWA
