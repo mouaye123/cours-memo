@@ -13,6 +13,13 @@ const isolationHeaders = [
   { key: 'Cross-Origin-Embedder-Policy', value: 'credentialless' },
 ];
 
+/**
+ * Préfixe d'URL pour l'hébergement (GitHub Pages projet : /<repo>/).
+ * Défaut '/' — le développement local reste sur la racine.
+ * Défini par le workflow CI : VITE_BASE_PATH=/cours-memo/
+ */
+const basePath = process.env.VITE_BASE_PATH || '/';
+
 function crossOriginIsolation() {
   return {
     name: 'cross-origin-isolation',
@@ -32,6 +39,7 @@ function crossOriginIsolation() {
 }
 
 export default defineConfig({
+  base: basePath,
   plugins: [
     react(),
     crossOriginIsolation(),
@@ -43,8 +51,8 @@ export default defineConfig({
         short_name: 'CoursMemo',
         description:
           "Enregistrez vos cours, obtenez une transcription locale et exportez-la en PDF.",
-        start_url: '/',
-        scope: '/',
+        start_url: '.',
+        scope: '.',
         display: 'standalone',
         orientation: 'any',
         background_color: '#0b0d12',
@@ -52,10 +60,10 @@ export default defineConfig({
         lang: 'fr',
         categories: ['education', 'productivity'],
         icons: [
-          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: './icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: './icons/icon-512.png', sizes: '512x512', type: 'image/png' },
           {
-            src: '/icons/icon-maskable-512.png',
+            src: './icons/icon-maskable-512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',
@@ -65,7 +73,7 @@ export default defineConfig({
       workbox: {
         cleanupOutdatedCaches: true,
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        navigateFallback: '/index.html',
+        navigateFallback: `${basePath}index.html`,
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           {
