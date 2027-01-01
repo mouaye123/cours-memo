@@ -60,7 +60,7 @@ Guide détaillé : **`docs/VERCEL.md`**. En résumé :
    « Configuration avancée »).
 
 Variables d'environnement Vercel : `GROQ_API_KEY` (ou `AI_API_KEY`), `AI_MODEL` (défaut
-`llama-3.3-70b-versatile`), `AI_UPSTREAM_URL` (autre fournisseur compatible OpenAI),
+`openai/gpt-oss-120b`), `AI_UPSTREAM_URL` (autre fournisseur compatible OpenAI),
 `ALLOWED_ORIGINS` (origines autorisées, `*` par défaut).
 
 > Les quotas gratuits du fournisseur sont mutualisés entre tous les utilisateurs de la

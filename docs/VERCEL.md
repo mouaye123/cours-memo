@@ -30,7 +30,7 @@ Dans **Project Settings → Environment Variables** (Production, et Preview si s
 | Variable | Obligatoire | Rôle |
 |---|---|---|
 | `GROQ_API_KEY` | oui | clé Groq (ou `AI_API_KEY` pour un autre fournisseur) |
-| `AI_MODEL` | non | défaut : `llama-3.3-70b-versatile` |
+| `AI_MODEL` | non | défaut : `openai/gpt-oss-120b` |
 | `AI_UPSTREAM_URL` | non | défaut : `https://api.groq.com/openai/v1/chat/completions` |
 | `ALLOWED_ORIGINS` | non | origines navigateur autorisées, séparées par des virgules (défaut `*`) |
 
@@ -51,8 +51,12 @@ curl -X POST https://<projet>.vercel.app/api/chat \
 ```
 
 Attendu : une réponse JSON `choices[0].message.content` contenant `OK`.
-Si vous obtenez `503`, la variable `GROQ_API_KEY` manque ou le projet n'a pas été
-redéployé.
+Si vous obtenez `503` avec « Passerelle non configurée » : la variable `GROQ_API_KEY`
+manque ou le projet n'a pas été redéployé. Si vous obtenez `503` avec « Modèle …
+indisponible » : le modèle par défaut de Groq a changé ou n'est pas accessible à votre
+compte — choisissez un modèle texte de l'onglet *Models* de la console Groq
+(aujourd'hui `openai/gpt-oss-120b` ou `openai/gpt-oss-20b`) et mettez-le dans `AI_MODEL`,
+puis redéployez. Le modèle par défaut du dépôt est déjà `openai/gpt-oss-120b`.
 
 ## 5. Relier l'application GitHub Pages à la passerelle
 

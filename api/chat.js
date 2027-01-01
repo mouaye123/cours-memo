@@ -6,7 +6,7 @@
  *
  * Variables d'environnement attendues :
  *   GROQ_API_KEY      clé API Groq (ou AI_API_KEY pour un autre fournisseur)
- *   AI_MODEL          modèle texte (défaut : llama-3.3-70b-versatile)
+ *   AI_MODEL          modèle texte (défaut : openai/gpt-oss-120b)
  *   AI_UPSTREAM_URL   endpoint chat/completions (défaut : Groq)
  *   ALLOWED_ORIGINS   origines autorisées, séparées par des virgules (défaut : *)
  *
@@ -15,7 +15,7 @@
  */
 
 const DEFAULT_UPSTREAM = 'https://api.groq.com/openai/v1/chat/completions';
-const DEFAULT_MODEL = 'llama-3.3-70b-versatile';
+const DEFAULT_MODEL = 'openai/gpt-oss-120b';
 const MAX_USER_CHARS = 24000;
 const RATE_WINDOW_MS = 60_000;
 const RATE_MAX_REQUESTS = 30;
@@ -191,6 +191,20 @@ export default async function handler(req, res) {
       detail = parsed?.error?.message || parsed?.message || '';
     } catch {
       detail = raw.slice(0, 300);
+    }
+    // Modèle retiré / non autorisé pour ce compte : message actionnable en français.
+    const modelIssue =
+      /model/i.test(detail) &&
+      /(does not exist|not found|not have access|no access|invalid model|unknown model|decommission|deprecated|not supported|unavailable|not available)/i.test(
+        detail,
+      );
+    if (modelIssue) {
+      res.status(503).json({
+        error: {
+          message: `Modèle « ${model} » indisponible chez le fournisseur. Définissez AI_MODEL dans Vercel (ex. openai/gpt-oss-120b).`,
+        },
+      });
+      return;
     }
     res.status(upRes.status).json({
       error: { message: detail || `Erreur du fournisseur d'IA (${upRes.status}).` },
