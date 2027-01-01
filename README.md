@@ -97,9 +97,11 @@ pas les en-têtes COOP/COEP, la transcription y tourne donc en **mono-thread WAS
 ## Configuration (facultative)
 
 Voir `docs/CONFIGURATION.md` : transcription distante (OpenAI/Groq/perso), **correction
-IA de la transcription** (Groq, OpenRouter, Gemini, Cerebras… — gratuit avec quotas) et
-traduction LibreTranslate. Aucun compte n'est requis : l'application est 100 % locale
-par défaut, et rien n'est envoyé sans consentement explicite.
+IA de la transcription** via une passerelle Vercel gratuite (`api/chat.js`, clé
+fournisseur côté serveur — **aucune clé à saisir pour les utilisateurs**) et traduction
+LibreTranslate. Guide de déploiement : `docs/VERCEL.md`. Aucun compte n'est requis pour
+utiliser l'application : elle est 100 % locale par défaut, et rien n'est envoyé sans
+consentement explicite.
 
 ## Tests manuels
 

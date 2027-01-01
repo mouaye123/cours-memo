@@ -1,8 +1,8 @@
 /**
- * Correction IA de la transcription — API de texte compatible OpenAI
- * (POST {baseUrl}/chat/completions). Le texte seulement est envoyé, jamais l'audio.
- * Fonctionne avec Groq, OpenRouter, Gemini (compatibilité OpenAI), Cerebras,
- * ou tout serveur compatible.
+ * Correction IA de la transcription via la passerelle CoursMemo
+ * (fonction serverless Vercel `api/chat`). Les utilisateurs n'ont aucune clé à
+ * saisir : le fournisseur (Groq par défaut) et sa clé restent côté serveur.
+ * Seul le texte est envoyé, jamais l'audio.
  */
 import { tidyTranscriptText } from '../utils/text.js';
 
@@ -10,32 +10,18 @@ const BATCH_MAX_SEGMENTS = 12;
 const BATCH_MAX_CHARS = 4500;
 const REQUEST_TIMEOUT_MS = 90000;
 
-const SYSTEM_PROMPT = `Tu es un correcteur de transcription de cours. On te donne des segments d'une transcription automatique (Whisper), potentiellement bruités.
-Ta mission : rendre la transcription fidèle, cohérente et lisible :
-- corrige l'orthographe, la grammaire, la ponctuation, les accents et les homophones ;
-- corrige les mots ou termes techniques manifestement mal transcrits, en t'aidant du contexte des segments voisins et de la matière ;
-- retire les hésitations et bruits parasites (« euh », « hum », « ben », répétitions mécaniques, mots sans suite) ;
-- retire les passages clairement hors sujet (bavardage, bruit de fond transcrit) sans lien avec le cours, mais conserve tout ce qui touche au sujet, même de façon secondaire.
-Règles strictes :
-1. Ne change pas le sens du cours, n'ajoute aucune information, ne résume pas, ne complète pas une phrase inachevée.
-2. Conserve la langue d'origine et le registre du professeur.
-3. Ne traduis pas. N'ajoute pas de titres, de commentaires ni de guillemets autour du texte.
-4. Conserve exactement le même nombre d'éléments et les mêmes identifiants. Pour un segment à supprimer entièrement (bruit ou hors sujet), renvoie son identifiant avec un texte vide "".
-5. En cas de doute, conserve le texte d'origine.
-6. Réponds UNIQUEMENT par un JSON valide de la forme {"segments":[{"id":"0","text":"..."}]}, sans texte autour ni balises Markdown.`;
-
+/** Accepte l'adresse complète de la passerelle, une origine seule ou /api/chat. */
 export function resolveChatEndpoint(url) {
   const u = (url || '').trim().replace(/\/+$/, '');
   if (!u) return '';
+  if (/\/api\/chat$/.test(u)) return u;
   if (/\/chat\/completions$/.test(u)) return u;
-  if (/\/v\d+(beta)?$/.test(u) || /\/openai$/.test(u)) return `${u}/chat/completions`;
-  // Un nom de domaine seul est interprété comme une base OpenAI-compatible.
-  if (/^https?:\/\/[^/]+$/.test(u)) return `${u}/v1/chat/completions`;
-  return `${u}/chat/completions`;
+  if (/^https?:\/\/[^/]+$/.test(u)) return `${u}/api/chat`;
+  return u;
 }
 
 export function aiReadyForRequest(cfg) {
-  return Boolean(cfg && cfg.url && cfg.key && cfg.model);
+  return Boolean(resolveChatEndpoint(cfg?.url));
 }
 
 export function isAiConfigured(cfg) {
@@ -43,8 +29,11 @@ export function isAiConfigured(cfg) {
 }
 
 export function aiHostLabel(cfg) {
+  const url = (cfg?.url || '').trim();
+  if (!url) return null;
   try {
-    return cfg?.url ? new URL(cfg.url).host : null;
+    const base = typeof window !== 'undefined' ? window.location.origin : 'http://localhost';
+    return new URL(url, base).host;
   } catch {
     return null;
   }
@@ -72,9 +61,11 @@ function errorDetail(detail) {
 
 async function chatCompletion(cfg, body) {
   const endpoint = resolveChatEndpoint(cfg?.url);
-  if (!endpoint) throw new Error("URL du service d'IA manquante. Renseignez-la dans les Paramètres.");
-  if (!cfg?.key) throw new Error('Clé API manquante. Renseignez-la dans les Paramètres.');
-  if (!cfg?.model) throw new Error('Modèle manquant. Renseignez-le dans les Paramètres.');
+  if (!endpoint) {
+    throw new Error(
+      "Service de correction IA indisponible : adresse de la passerelle manquante.",
+    );
+  }
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
@@ -82,19 +73,16 @@ async function chatCompletion(cfg, body) {
   try {
     res = await fetch(endpoint, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${cfg.key}`,
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
       signal: controller.signal,
     });
   } catch (e) {
     if (e?.name === 'AbortError') {
-      throw new Error("Le service d'IA n'a pas répondu à temps. Réessayez ou choisissez un modèle plus rapide.");
+      throw new Error("Le service d'IA n'a pas répondu à temps. Réessayez dans un instant.");
     }
     throw new Error(
-      "Impossible de joindre le service d'IA (réseau, CORS ou URL incorrecte). Vérifiez l'URL et la connexion.",
+      "Impossible de joindre le service de correction IA (réseau indisponible ou adresse incorrecte). Vérifiez votre connexion puis réessayez.",
     );
   } finally {
     clearTimeout(timer);
@@ -103,20 +91,27 @@ async function chatCompletion(cfg, body) {
   if (!res.ok) {
     const detail = errorDetail(await res.text().catch(() => ''));
     if (res.status === 401 || res.status === 403) {
-      throw new Error(`Clé API refusée (${res.status}). Vérifiez la clé dans les Paramètres.`);
+      throw new Error('Le service de correction IA a refusé la requête (configuration serveur).');
     }
     if (res.status === 429) {
       throw new Error(
-        'Quota gratuit atteint ou trop de requêtes (429). Patientez un peu, ou changez de modèle/fournisseur.',
+        detail && /requêtes/i.test(detail)
+          ? detail
+          : 'Quota gratuit atteint ou trop de requêtes (429). Patientez un instant avant de réessayer.',
       );
     }
     if (res.status === 404) {
       throw new Error(
-        `Modèle ou URL introuvable (404). Vérifiez le nom du modèle « ${cfg.model} » et l'URL de base.`,
+        "Service de correction IA introuvable (404). Vérifiez l'adresse de la passerelle dans les Paramètres.",
+      );
+    }
+    if (res.status === 503) {
+      throw new Error(
+        detail || "Le service de correction IA n'est pas encore configuré côté serveur.",
       );
     }
     throw new Error(
-      `Le service d'IA a répondu ${res.status}${detail ? ` : ${String(detail).slice(0, 220)}` : ''}`,
+      `Le service de correction IA a répondu ${res.status}${detail ? ` : ${String(detail).slice(0, 220)}` : ''}`,
     );
   }
 
@@ -128,7 +123,6 @@ async function chatCompletion(cfg, body) {
 /** Test rapide de la configuration (n'utilise pas le consentement de cours). */
 export async function testAiConnection(cfg) {
   const content = await chatCompletion(cfg, {
-    model: cfg.model,
     temperature: 0,
     max_tokens: 16,
     messages: [{ role: 'user', content: 'Réponds uniquement par le mot OK.' }],
@@ -180,8 +174,8 @@ function buildBatchMessages(batch, { subject, language, previousTexts }) {
   if (previousTexts?.length) {
     payload.contexte_precedent = previousTexts;
   }
+  // Le prompt système (règles de correction) est imposé par la passerelle.
   return [
-    { role: 'system', content: SYSTEM_PROMPT },
     {
       role: 'user',
       content:
@@ -195,9 +189,8 @@ async function correctBatch(batch, cfg, ctx) {
   const messages = buildBatchMessages(batch, ctx);
   const totalChars = batch.reduce((n, s) => n + (s.text || '').length, 0);
   const body = {
-    model: cfg.model,
     temperature: 0.1,
-    max_tokens: Math.min(4096, Math.max(1200, Math.ceil(totalChars * 0.8) + 200)),
+    max_tokens: Math.min(3000, Math.max(1200, Math.ceil(totalChars * 0.8) + 200)),
     messages,
   };
 
@@ -229,7 +222,7 @@ async function correctBatch(batch, cfg, ctx) {
     }
   }
   throw new Error(
-    "La réponse de l'IA n'est pas exploitable (format inattendu). Réessayez ou changez de modèle.",
+    "La réponse de l'IA n'est pas exploitable (format inattendu). Réessayez dans un instant.",
   );
 }
 
@@ -246,11 +239,11 @@ async function correctBatch(batch, cfg, ctx) {
 export async function correctTranscript({ segments, cfg, subject, language, onProgress, onBatch }) {
   if (!isAiConfigured(cfg)) {
     throw new Error(
-      'Correction IA non configurée. Renseignez le fournisseur, la clé et le consentement dans les Paramètres.',
+      'Correction IA non activée. Activez le consentement dans les Paramètres.',
     );
   }
   const usable = (segments || []).filter((s) => s && typeof s.text === 'string' && s.text.trim());
-  if (!usable.length) throw new Error("Aucun segment à corriger dans ce cours.");
+  if (!usable.length) throw new Error('Aucun segment à corriger dans ce cours.');
 
   const batches = buildBatches(usable);
   let previousTexts = [];

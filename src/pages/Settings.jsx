@@ -9,13 +9,7 @@ import { ConfirmModal } from '../components/Modal.jsx';
 import { Icon } from '../components/Icon.jsx';
 import { Spinner } from '../components/IconSpinner.jsx';
 import { RecognizerClient, checkLocalSupport } from '../transcription/recognizer.js';
-import {
-  AI_PROVIDERS,
-  SUBJECTS,
-  LANGUAGES,
-  WHISPER_MODELS,
-  modelInfo,
-} from '../utils/constants.js';
+import { SUBJECTS, LANGUAGES, WHISPER_MODELS, modelInfo } from '../utils/constants.js';
 import { testAiConnection } from '../services/aiCorrect.js';
 import { getStorageReport, requestPersistence } from '../services/storage.js';
 import { deleteAllLocalData } from '../database/courses.js';
@@ -217,7 +211,7 @@ export default function Settings() {
         </Field>
         <Field
           label="Clé API"
-          hint="Stockée uniquement dans IndexedDB de ce navigateur. La clé secrète (service-role) n'est jamais acceptée dans le frontal — utilisez une clé limitée."
+          hint="Stockée uniquement dans l'IndexedDB de ce navigateur. Utilisez une clé limitée au service de transcription."
         >
           <input
             className="input"
@@ -244,92 +238,25 @@ export default function Settings() {
         <p className="tiny">
           Un modèle de texte relit la transcription pour corriger l'orthographe, les homophones et
           les termes mal reconnus, et retirer les bavardages hors sujet.{' '}
-          <strong>Seul le texte est envoyé</strong> (jamais l'audio), et rien n'est envoyé sans
-          votre accord. Compatible avec les API gratuites « OpenAI » : Groq, OpenRouter, Gemini,
-          Cerebras…
+          <strong>Seul le texte est envoyé</strong> (jamais l'audio), via le service partagé
+          CoursMemo — <strong>aucune clé à saisir</strong>. Rien n'est envoyé sans votre accord.
         </p>
-        <Field label="Fournisseur" hint={AI_PROVIDERS.find((p) => p.id === t.ai.provider)?.note}>
-          <select
-            className="select"
-            value={t.ai.provider}
-            onChange={(e) => {
-              const p = AI_PROVIDERS.find((x) => x.id === e.target.value) || AI_PROVIDERS[0];
-              setSettings({
-                ai: {
-                  ...t.ai,
-                  provider: p.id,
-                  url: p.url || t.ai.url,
-                  model: p.model || t.ai.model,
-                },
-              });
-              setAiTest({ status: 'idle', message: '' });
-            }}
-            style={{ maxWidth: 340 }}
-          >
-            {AI_PROVIDERS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-        </Field>
-        {AI_PROVIDERS.find((p) => p.id === t.ai.provider)?.keysUrl && (
-          <p className="tiny" style={{ marginTop: -6 }}>
-            <a
-              href={AI_PROVIDERS.find((p) => p.id === t.ai.provider).keysUrl}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Obtenir une clé API gratuite →
-            </a>
+        {!t.ai.url && (
+          <p className="help" style={{ color: 'var(--c-warn)' }}>
+            Service de correction IA non configuré sur cette version. Renseignez l'adresse de la
+            passerelle dans « Configuration avancée » ci-dessous.
           </p>
         )}
-        <Field label="URL de base" hint="Compatible OpenAI : POST /chat/completions.">
-          <input
-            className="input"
-            value={t.ai.url}
-            placeholder="https://…/v1"
-            onChange={(e) => {
-              setSettings({ ai: { ...t.ai, url: e.target.value.trim() } });
-              if (aiTest.status !== 'idle') setAiTest({ status: 'idle', message: '' });
-            }}
-          />
-        </Field>
-        <Field label="Modèle">
-          <input
-            className="input"
-            value={t.ai.model}
-            placeholder="llama-3.3-70b-versatile"
-            onChange={(e) => {
-              setSettings({ ai: { ...t.ai, model: e.target.value.trim() } });
-              if (aiTest.status !== 'idle') setAiTest({ status: 'idle', message: '' });
-            }}
-            style={{ maxWidth: 340 }}
-          />
-        </Field>
-        <Field
-          label="Clé API"
-          hint="Stockée uniquement dans IndexedDB de ce navigateur. Utilisez une clé gratuite dédiée."
-        >
-          <input
-            className="input"
-            type="password"
-            autoComplete="off"
-            value={t.ai.key}
-            placeholder="Votre clé API…"
-            onChange={(e) => {
-              setSettings({ ai: { ...t.ai, key: e.target.value.trim() } });
-              if (aiTest.status !== 'idle') setAiTest({ status: 'idle', message: '' });
-            }}
-            style={{ maxWidth: 340 }}
-          />
-        </Field>
+        <Switch
+          checked={t.ai.consent}
+          disabled={!t.ai.url}
+          onChange={(v) => setSettings({ ai: { ...t.ai, consent: v } })}
+          label="J'accepte que le texte des cours soit envoyé au service de correction IA, à ma demande."
+        />
         <div className="row wrap tight">
           <button
             className="btn ghost"
-            disabled={
-              !online || !t.ai.url || !t.ai.key || !t.ai.model || aiTest.status === 'testing'
-            }
+            disabled={!online || !t.ai.url || aiTest.status === 'testing'}
             onClick={async () => {
               setAiTest({ status: 'testing', message: '' });
               try {
@@ -346,9 +273,9 @@ export default function Settings() {
             ) : (
               <Icon name="sparkles" size={16} />
             )}
-            {aiTest.status === 'testing' ? 'Test en cours…' : 'Tester la connexion'}
+            {aiTest.status === 'testing' ? 'Test en cours…' : 'Tester le service'}
           </button>
-          {aiTest.status === 'ok' && <span className="badge ok">Connexion OK</span>}
+          {aiTest.status === 'ok' && <span className="badge ok">Service opérationnel</span>}
           {!online && <span className="help">Hors ligne : le test nécessite Internet.</span>}
         </div>
         {aiTest.status === 'error' && (
@@ -356,12 +283,25 @@ export default function Settings() {
             {aiTest.message}
           </p>
         )}
-        <Switch
-          checked={t.ai.consent}
-          disabled={!t.ai.url || !t.ai.key || !t.ai.model}
-          onChange={(v) => setSettings({ ai: { ...t.ai, consent: v } })}
-          label="J'accepte que le texte des cours soit envoyé au service ci-dessus pour correction, à ma demande."
-        />
+        <details className="advanced">
+          <summary>Configuration avancée (adresse du service)</summary>
+          <div style={{ paddingTop: 10 }}>
+            <Field
+              label="Adresse de la passerelle"
+              hint="Normalement inutile : le service CoursMemo est déjà préconfiguré. Ex. https://votre-projet.vercel.app/api/chat"
+            >
+              <input
+                className="input"
+                value={t.ai.url}
+                placeholder="https://…/api/chat"
+                onChange={(e) => {
+                  setSettings({ ai: { ...t.ai, url: e.target.value.trim() } });
+                  if (aiTest.status !== 'idle') setAiTest({ status: 'idle', message: '' });
+                }}
+              />
+            </Field>
+          </div>
+        </details>
       </section>
 
       {/* Traduction */}

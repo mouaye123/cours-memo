@@ -24,38 +24,49 @@ L'UI affiche toujours **l'hôte destinataire** avant l'envoi (modale de consente
 > Respect RGPD : préférer un serveur auto-hébergé (faster-whisper, Speaches, …)
 > pour des cours contenant des données de personnes.
 
-## 2. Correction IA de la transcription (API texte compatible OpenAI)
+## 2. Correction IA de la transcription (passerelle Vercel — aucune clé utilisateur)
 
-Paramètres → **Correction IA**. Un modèle de **texte** (LLM) relit la transcription pour :
+Paramètres → **Correction IA** : l'utilisateur active simplement le consentement
+(« J'accepte que le texte des cours soit envoyé au service de correction IA »).
+**Aucune clé API n'est demandée ni stockée dans le navigateur.**
 
-- corriger orthographe, grammaire, ponctuation, accents et homophones ;
-- corriger les termes techniques manifestement mal transcrits, grâce au contexte voisin
-  et à la matière du cours ;
-- retirer les hésitations/bruits parasites (« euh », répétitions) et les passages
-  clairement hors sujet, sans changer le sens ni résumer le cours.
+Fonctionnement :
+- l'application appelle `POST {passerelle}/api/chat` avec le texte des segments (jamais
+  l'audio), par lots de 12 segments / 4 500 caractères maximum, avec leurs identifiants ;
+- la passerelle (`api/chat.js`, fonction serverless Vercel) ajoute la clé du fournisseur
+  (variable d'environnement `GROQ_API_KEY`, jamais exposée au navigateur), impose le
+  prompt système de correction et le modèle, limite la taille et le débit (30 req/min/IP) ;
+- le modèle corrige orthographe, accents, homophones et termes techniques, retire les
+  hésitations/bruits et les bavardages clairement hors sujet, sans changer le sens ni
+  résumer le cours ;
+- chaque lot corrigé est enregistré immédiatement ; garde-fous : réponse anormalement
+  longue ignorée, lot entièrement vidé refusé, lots déjà corrigés conservés en cas
+  d'échec ultérieur.
 
-**Seul le texte est envoyé** (jamais l'audio), par lots de 12 segments / 4 500 caractères
-maximum, avec les identifiants ; chaque lot corrigé est enregistré immédiatement. Un
-garde-fou ignore toute réponse anormalement longue ou qui viderait tout un lot.
-
-Fournisseurs préremplis (offres gratuites, quotas variables — à vérifier chez chacun) :
-
-| Fournisseur | URL de base | Modèle par défaut | Clé |
-|---|---|---|---|
-| **Groq** (recommandé) | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` | console.groq.com/keys |
-| OpenRouter | `https://openrouter.ai/api/v1` | `meta-llama/llama-3.3-70b-instruct:free` | openrouter.ai/keys |
-| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai/` | `gemini-2.5-flash` | aistudio.google.com/apikey |
-| Cerebras | `https://api.cerebras.ai/v1` | `llama-3.3-70b` | cloud.cerebras.ai |
-| Personnalisé | votre serveur / Ollama… | — | — |
-
-Appel : `POST {url}/chat/completions` (`messages`, `temperature`, `max_tokens`).
-Le bouton **Tester la connexion** envoie une requête minimale sans consentement de cours.
+Le bouton **Tester le service** envoie une requête minimale sans consentement de cours.
 Sur la fiche d'un cours : **Corriger avec l’IA** (confirmation de l'hôte destinataire,
-progression par lots, corrections conservées même en cas d'échec ultérieur).
+progression par lots).
 
-> Si un fournisseur refuse les appels navigateur (CORS), passez par un petit relais
-> (ex. Cloudflare Worker). Sur le free tier de Gemini, les contenus peuvent être
-> utilisés par Google : à éviter pour des cours confidentiels.
+### Déployer la passerelle
+
+Guide détaillé : **`docs/VERCEL.md`**. En résumé :
+1. importer le dépôt sur Vercel ;
+2. définir `GROQ_API_KEY` (clé gratuite sur console.groq.com) dans les variables
+   d'environnement du projet Vercel ;
+3. déployer — l'application servie par Vercel utilise automatiquement `/api/chat` ;
+4. pour l'application servie par GitHub Pages : créer la variable de dépôt GitHub Actions
+   `AI_GATEWAY_URL = https://<projet>.vercel.app/api/chat` puis relancer le déploiement
+   (ou renseigner cette adresse une fois dans Réglages → Correction IA →
+   « Configuration avancée »).
+
+Variables d'environnement Vercel : `GROQ_API_KEY` (ou `AI_API_KEY`), `AI_MODEL` (défaut
+`llama-3.3-70b-versatile`), `AI_UPSTREAM_URL` (autre fournisseur compatible OpenAI),
+`ALLOWED_ORIGINS` (origines autorisées, `*` par défaut).
+
+> Les quotas gratuits du fournisseur sont mutualisés entre tous les utilisateurs de la
+> passerelle. En cas de `429`, l'application affiche un message clair et invite à réessayer
+> plus tard. Pour un usage à grande échelle, prévoir une offre payante ou un modèle
+> économique (la passerelle est le point d'entrée tout désigné pour cela).
 
 ## 3. Traduction (LibreTranslate-compatible)
 

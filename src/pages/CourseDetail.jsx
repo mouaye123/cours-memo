@@ -85,11 +85,11 @@ export default function CourseDetail() {
 
   const segments = course.transcript?.segments || [];
   const aiConfigured = isAiConfigured(settings?.ai);
-  const aiNeedsSetup = !settings?.ai?.url || !settings?.ai?.key || !settings?.ai?.model;
+  const aiNeedsSetup = !settings?.ai?.url;
   const aiDisabledReason = !online
     ? 'Connectez-vous à Internet pour utiliser la correction IA.'
     : !aiConfigured
-      ? 'Activez la correction IA (clé + consentement) dans les Paramètres.'
+      ? 'Activez le consentement de la correction IA dans les Paramètres.'
       : null;
 
   /** Applique une écriture de fiche, met à jour l'état, retourne la fiche. */
@@ -210,8 +210,7 @@ export default function CourseDetail() {
               size={13}
               style={{ display: 'inline', verticalAlign: '-2px', marginRight: 4 }}
             />
-            Correction IA facultative (gratuite avec Groq, Gemini…) :{' '}
-            <Link to="/settings">configurer dans les Paramètres</Link>.
+            Service de correction IA non configuré sur cette version.
           </p>
         )}
         {segments.length > 0 && !aiNeedsSetup && !aiConfigured && (
@@ -221,7 +220,7 @@ export default function CourseDetail() {
               size={13}
               style={{ display: 'inline', verticalAlign: '-2px', marginRight: 4 }}
             />
-            Correction IA configurée : activez le consentement dans{' '}
+            Correction IA prête (aucune clé nécessaire) : activez le consentement dans{' '}
             <Link to="/settings">les Paramètres</Link> pour l’utiliser.
           </p>
         )}
@@ -367,10 +366,16 @@ export default function CourseDetail() {
       >
         <p className="small muted">
           Le texte de ce cours ({segments.length} segment{segments.length > 1 ? 's' : ''}) sera
-          envoyé à <strong>{aiHostLabel(settings?.ai)}</strong>
-          {settings?.ai?.model ? ` (${settings.ai.model})` : ''} pour corriger l’orthographe, les
-          homophones et les termes mal reconnus, et retirer les bavardages hors sujet. L’audio
-          n’est jamais envoyé. Les corrections sont enregistrées lot par lot.
+          envoyé au service de correction IA
+          {aiHostLabel(settings?.ai) ? (
+            <>
+              {' '}
+              (<strong>{aiHostLabel(settings.ai)}</strong>)
+            </>
+          ) : null}{' '}
+          pour corriger l’orthographe, les homophones et les termes mal reconnus, et retirer les
+          bavardages hors sujet. L’audio n’est jamais envoyé. Les corrections sont enregistrées lot
+          par lot.
         </p>
         {ai.state === 'running' && <ProgressBar value={ai.progress} />}
         {ai.error && (

@@ -28,9 +28,10 @@
 
 ## v0.4 — Résumé intelligent
 
-- ✅ Déjà livré : **correction IA de la transcription** via API texte compatible OpenAI
-  (Groq, OpenRouter, Gemini, Cerebras… — offres gratuites), qui corrige orthographe,
-  homophones et termes techniques et retire les bavardages hors sujet.
+- ✅ Déjà livré : **correction IA de la transcription** via une passerelle serverless
+  (Vercel, `api/chat.js`, clé fournisseur côté serveur : aucune clé pour l'utilisateur),
+  qui corrige orthographe, homophones et termes techniques et retire les bavardages
+  hors sujet. Point d'entrée naturel pour un futur modèle économique (quotas, premium).
 - Extraction locale : mots-clés fréquences+TP-IDF, listes de définitions
   (« signifie », « est défini comme »…).
 - Résumé par LLM **local** léger (extractions) ou service distant configuré

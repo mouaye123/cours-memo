@@ -77,51 +77,20 @@ export function modelInfo(id) {
 }
 
 /**
- * Fournisseurs de correction IA (API de texte compatible OpenAI, /chat/completions).
- * Tous proposent une offre gratuite (quotas variables, à vérifier chez le fournisseur).
- * Les champs URL/modèle restent modifiables dans les Paramètres.
+ * Adresse de la passerelle de correction IA.
+ * - Déploiement Vercel : /api/chat en relatif (même origine, zéro configuration).
+ * - GitHub Pages : définie au build via VITE_AI_GATEWAY_URL (ou dans les Paramètres).
+ * La clé du fournisseur (Groq, etc.) reste côté serveur : aucun utilisateur n'a de clé à saisir.
  */
-export const AI_PROVIDERS = [
-  {
-    id: 'groq',
-    label: 'Groq (gratuit, rapide)',
-    url: 'https://api.groq.com/openai/v1',
-    model: 'llama-3.3-70b-versatile',
-    keysUrl: 'https://console.groq.com/keys',
-    note: 'Gratuit sans carte bancaire. Créez une clé sur console.groq.com.',
-  },
-  {
-    id: 'openrouter',
-    label: 'OpenRouter (modèles « :free »)',
-    url: 'https://openrouter.ai/api/v1',
-    model: 'meta-llama/llama-3.3-70b-instruct:free',
-    keysUrl: 'https://openrouter.ai/keys',
-    note: 'Choisissez un modèle dont le nom se termine par « :free » — quotas quotidiens limités.',
-  },
-  {
-    id: 'gemini',
-    label: 'Google Gemini (free tier)',
-    url: 'https://generativelanguage.googleapis.com/v1beta/openai/',
-    model: 'gemini-2.5-flash',
-    keysUrl: 'https://aistudio.google.com/apikey',
-    note: 'Clé gratuite sur Google AI Studio. Sur le free tier, les contenus peuvent servir à améliorer les produits Google.',
-  },
-  {
-    id: 'cerebras',
-    label: 'Cerebras (gratuit)',
-    url: 'https://api.cerebras.ai/v1',
-    model: 'llama-3.3-70b',
-    keysUrl: 'https://cloud.cerebras.ai',
-    note: 'Gratuit, très rapide. Créez une clé dans la console Cerebras.',
-  },
-  {
-    id: 'custom',
-    label: 'Personnalisé (compatible OpenAI)',
-    url: '',
-    model: '',
-    note: 'Tout service exposant POST /chat/completions (serveur auto-hébergé, Ollama, etc.).',
-  },
-];
+function defaultAiGateway() {
+  const fromEnv = (import.meta.env.VITE_AI_GATEWAY_URL || '').trim();
+  if (fromEnv) return fromEnv;
+  if (typeof window !== 'undefined' && /(^|\.)vercel\.app$/i.test(window.location.hostname)) {
+    return '/api/chat';
+  }
+  return '';
+}
+export const DEFAULT_AI_GATEWAY = defaultAiGateway();
 
 /** Réglages par défaut (persistés dans IndexedDB). */
 export const DEFAULT_SETTINGS = {
@@ -139,11 +108,8 @@ export const DEFAULT_SETTINGS = {
     consent: false,
   },
   ai: {
-    // Correction du texte (cohérence / orthographe) via API compatible OpenAI.
-    provider: 'groq',
-    url: 'https://api.groq.com/openai/v1',
-    model: 'llama-3.3-70b-versatile',
-    key: '',
+    // Correction du texte via la passerelle CoursMemo (aucune clé côté utilisateur).
+    url: DEFAULT_AI_GATEWAY,
     consent: false,
   },
   translation: {

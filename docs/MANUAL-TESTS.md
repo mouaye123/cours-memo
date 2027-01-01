@@ -81,9 +81,9 @@ Parler 1 à 2 minutes (ex. lecture d'un article à voix haute, avec des pauses).
 
 | Action | Résultat attendu |
 |---|---|
-| Réglages → « Correction IA » : choisir Groq (ou OpenRouter/Gemini/Cerebras), coller une clé gratuite, « Tester la connexion » | Badge « Connexion OK » et notification de succès ; la clé reste dans l'IndexedDB de ce navigateur. |
-| Activer le consentement, ouvrir un cours transcrit → « Corriger avec l’IA » → confirmer | L'hôte et le modèle destinataires sont affichés ; la progression avance lot par lot ; orthographe, homophones et bavardages hors sujet sont nettoyés ; les corrections sont persistées. |
-| Clé invalide / quota atteint / hors ligne | Message français explicite (401/403, 429, réseau/CORS) ; le texte d'origine reste intact et les lots déjà corrigés sont conservés. |
+| Réglages → « Correction IA » | Aucune clé API demandée : simple interrupteur de consentement. « Tester le service » renvoie « Service opérationnel » (passerelle Vercel déployée, voir `docs/VERCEL.md`). |
+| Activer le consentement, ouvrir un cours transcrit → « Corriger avec l’IA » → confirmer | L'hôte destinataire est affiché ; la progression avance lot par lot ; orthographe, homophones et bavardages hors sujet sont nettoyés ; les corrections sont persistées. |
+| Passerelle non configurée / quota atteint / hors ligne | Message français explicite (503, 429, réseau) ; le texte d'origine reste intact et les lots déjà corrigés sont conservés. |
 
 ## Déjà vérifié automatiquement (navigateur piloté)
 

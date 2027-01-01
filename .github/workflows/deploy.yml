@@ -36,6 +36,9 @@ jobs:
         run: npm run build
         env:
           VITE_BASE_PATH: /cours-memo/
+          # Adresse de la passerelle Vercel (variable de dépôt facultative).
+          # Sans elle, les utilisateurs peuvent la renseigner dans Réglages → Correction IA.
+          VITE_AI_GATEWAY_URL: ${{ vars.AI_GATEWAY_URL }}
 
       # Repli SPA : GitHub Pages sert 404.html pour les liens profonds
       # (/cours/xxx) — l'app démarre et le routeur affiche la bonne page.

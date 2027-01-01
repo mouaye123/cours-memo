@@ -22,7 +22,7 @@ export function useAiCorrect(onCourseUpdate) {
       const cfg = settings?.ai;
       if (!isAiConfigured(cfg)) {
         setError(
-          'Correction IA non configurée. Renseignez le fournisseur, la clé et le consentement dans les Paramètres.',
+          'Correction IA non activée. Activez le consentement dans les Paramètres (Réglages → Correction IA).',
         );
         return null;
       }
