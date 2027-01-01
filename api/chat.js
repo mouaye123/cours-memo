@@ -155,6 +155,9 @@ export default async function handler(req, res) {
       ...userMessages.map((content) => ({ role: 'user', content })),
     ],
   };
+  // Les modèles gpt-oss de Groq « réfléchissent » avant de répondre : on limite
+  // ce budget pour garder des réponses rapides et préserver le quota gratuit.
+  if (/gpt-oss/i.test(model)) payload.reasoning_effort = 'low';
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 25000);
