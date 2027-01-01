@@ -54,10 +54,9 @@ Guide détaillé : **`docs/VERCEL.md`**. En résumé :
 2. définir `GROQ_API_KEY` (clé gratuite sur console.groq.com) dans les variables
    d'environnement du projet Vercel ;
 3. déployer — l'application servie par Vercel utilise automatiquement `/api/chat` ;
-4. pour l'application servie par GitHub Pages : créer la variable de dépôt GitHub Actions
-   `AI_GATEWAY_URL = https://<projet>.vercel.app/api/chat` puis relancer le déploiement
-   (ou renseigner cette adresse une fois dans Réglages → Correction IA →
-   « Configuration avancée »).
+4. sur un autre hébergement qu'un domaine `*.vercel.app` (domaine personnalisé, autre
+   hôte) : renseigner `https://<projet>.vercel.app/api/chat` dans Réglages →
+   Correction IA → « Configuration avancée », ou définir `VITE_AI_GATEWAY_URL` au build.
 
 Variables d'environnement Vercel : `GROQ_API_KEY` (ou `AI_API_KEY`), `AI_MODEL` (défaut
 `openai/gpt-oss-120b`), `AI_UPSTREAM_URL` (autre fournisseur compatible OpenAI),

@@ -30,7 +30,7 @@ installez Node.js depuis [nodejs.org](https://nodejs.org).
 ### Le micro exige le https (ou localhost)
 
 Les navigateurs n'autorisent `getUserMedia` qu'en contexte sécurisé. En production,
-servez l'application en HTTPS (hébergeur statique : Netlify, Pages, VPS + Caddy…).
+servez l'application en HTTPS (Vercel, Netlify, VPS + Caddy…).
 
 ### En-têtes d'isolation (WebAssembly multi-thread)
 
@@ -85,14 +85,14 @@ changer d'adaptateur quand un build whisper.cpp-WASM devra être intégré.
 
 ## En ligne
 
-L'app est publiée automatiquement sur **https://mouaye123.github.io/cours-memo/**
-à chaque push sur `main` (GitHub Actions, `.github/workflows/deploy.yml`).
+L'app est publiée sur **https://cours-memo.vercel.app** (déploiement automatique
+Vercel à chaque push sur `main`). Vercel sert l'application et la passerelle de
+correction IA (`/api/chat`) sur la même origine : aucune configuration côté
+utilisateur.
 
 Installable comme PWA (Chrome/Edge → « Installer CoursMemo ») et utilisable hors
-ligne une fois le modèle Whisper téléchargé. Note honnête : GitHub Pages ne sert
-pas les en-têtes COOP/COEP, la transcription y tourne donc en **mono-thread WASM**
-(Whisper Tiny et Base restent réactifs ; Small est plus lent). En local
-(`npm run dev`), l'isolation multi-thread est active.
+ligne une fois le modèle Whisper téléchargé. `vercel.json` ajoute les en-têtes
+d'isolation (COOP/COEP) : la transcription tourne en **multi-thread WASM**.
 
 ## Configuration (facultative)
 

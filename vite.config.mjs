@@ -14,9 +14,8 @@ const isolationHeaders = [
 ];
 
 /**
- * Préfixe d'URL pour l'hébergement (GitHub Pages projet : /<repo>/).
- * Défaut '/' — le développement local reste sur la racine.
- * Défini par le workflow CI : VITE_BASE_PATH=/cours-memo/
+ * Préfixe d'URL si l'hébergement se fait dans un sous-dossier (ex. /mon-app/).
+ * Défaut '/' — Vercel sert l'application à la racine.
  */
 const basePath = process.env.VITE_BASE_PATH || '/';
 

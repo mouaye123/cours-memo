@@ -79,7 +79,8 @@ export function modelInfo(id) {
 /**
  * Adresse de la passerelle de correction IA.
  * - Déploiement Vercel : /api/chat en relatif (même origine, zéro configuration).
- * - GitHub Pages : définie au build via VITE_AI_GATEWAY_URL (ou dans les Paramètres).
+ * - Autre hébergement : définie au build via VITE_AI_GATEWAY_URL, ou une fois dans
+ *   Réglages → Correction IA → « Configuration avancée ».
  * La clé du fournisseur (Groq, etc.) reste côté serveur : aucun utilisateur n'a de clé à saisir.
  */
 function defaultAiGateway() {
