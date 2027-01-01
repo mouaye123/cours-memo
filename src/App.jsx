@@ -63,9 +63,12 @@ function Boot({ children }) {
   return children;
 }
 
+/** Préfixe de déploiement (ex. /cours-memo sur GitHub Pages) sans slash final. */
+const BASENAME = import.meta.env.BASE_URL.replace(/\/+$/, '') || '/';
+
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={BASENAME}>
       <SettingsProvider>
         <ToastProvider>
           <Boot>
