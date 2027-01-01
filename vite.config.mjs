@@ -28,7 +28,8 @@ function crossOriginIsolation() {
         next();
       });
     },
-    configurePreview(server) {
+    // Vite utilise `configurePreviewServer` pour `vite preview`.
+    configurePreviewServer(server) {
       server.middlewares.use((_req, res, next) => {
         for (const h of isolationHeaders) res.setHeader(h.key, h.value);
         next();

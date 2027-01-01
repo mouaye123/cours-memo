@@ -69,6 +69,8 @@ Parler 1 à 2 minutes (ex. lecture d'un article à voix haute, avec des pauses).
 |---|---|
 | Chrome Android / Chrome desktop → menus → « Installer l'application » | Icône CoursMemo posée ; lancement plein écran (sans barre d'URL). |
 | Serve d'abord `npm run preview` (production), installer, couper le réseau, relancer | L'app démarre sans connexion (précaché Workbox) ; lecture/édition de cours OK. La transcription exige uniquement que le modèle soit déjà téléchargé. |
+| Mise à jour déployée pendant un enregistrement | La page **ne se recharge pas** : un bandeau « Mise à jour prête » invite à terminer/sauvegarder puis recharger. Hors enregistrement, le rechargement automatique reste actif. |
+| Erreur de rendu inattendue | Un écran de secours français s'affiche (avec bouton Recharger + « Copier le détail ») au lieu d'une page vide ; les cours restent en base. |
 
 ## 8. Facultatif — correction IA de la transcription
 

@@ -28,6 +28,7 @@ import {
   deleteCourseCascade,
 } from '../database/courses.js';
 import { useSettings } from './useSettings.jsx';
+import { setRecordingActive } from '../pwa/swUpdate.js';
 import { SEGMENTER, micErrorToMessage, recorderErrorToMessage } from '../utils/constants.js';
 import { isJunkWhisperText } from '../utils/text.js';
 import { uuid } from '../utils/id.js';
@@ -47,6 +48,13 @@ export function RecorderProvider({ children }) {
   const [engine, setEngine] = useState({ status: 'idle', detail: null });
   const [interrupted, setInterrupted] = useState(null);
   const [audioOnly, setAudioOnly] = useState(false); // moteur indisponible : audio seul
+
+  // Indique au gestionnaire de mise à jour PWA qu'un enregistrement est actif :
+  // un nouveau service worker ne doit PAS recharger la page dans ce cas.
+  useEffect(() => {
+    setRecordingActive(phase !== 'idle');
+    return () => setRecordingActive(false);
+  }, [phase]);
 
   const ctlRef = useRef(null);
   const recRef = useRef(null);

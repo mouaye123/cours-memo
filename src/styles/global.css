@@ -1976,3 +1976,117 @@ details.advanced[open] > summary::before {
   text-align: center;
   padding: 22px 0 6px;
 }
+
+/* ---------- Bandeau de mise a jour PWA ---------- */
+.update-banner {
+  position: fixed;
+  top: calc(66px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 24px));
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+  animation: toast-in 0.22s ease-out;
+}
+.update-banner .ub-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: var(--c-primary-weak);
+  color: var(--c-primary);
+}
+.update-banner .ub-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+.update-banner .ub-text strong {
+  color: var(--text);
+  font-weight: 700;
+}
+.update-banner .ub-action {
+  flex: none;
+  padding: 8px 14px;
+  font-size: 13px;
+}
+.update-banner .ub-close {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.update-banner .ub-close:hover {
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+@media (min-width: 1000px) {
+  .update-banner {
+    left: calc(264px + (100vw - 264px) / 2);
+  }
+}
+
+/* ---------- Ecran de secours (ErrorBoundary) ---------- */
+.crash-screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--bg-glow), var(--bg);
+}
+.crash-card {
+  width: min(620px, 100%);
+  display: grid;
+  gap: 14px;
+  padding: 28px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+}
+.crash-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  background: var(--c-warn-weak);
+  color: var(--c-warn);
+}
+.crash-card h1 {
+  font-size: 21px;
+  line-height: 1.25;
+}
+.crash-detail {
+  max-height: 220px;
+  overflow: auto;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-2);
+  white-space: pre-wrap;
+  word-break: break-word;
+}

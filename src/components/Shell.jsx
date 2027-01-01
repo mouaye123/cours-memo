@@ -4,6 +4,7 @@
  */
 import { NavLink, useLocation, useNavigate, Outlet } from 'react-router-dom';
 import { Icon } from './Icon.jsx';
+import { UpdateBanner } from './UpdateBanner.jsx';
 import { useOnline } from '../hooks/useOnline.js';
 import { useRecorder } from '../hooks/useRecorder.jsx';
 import { formatClock } from '../utils/format.js';
@@ -163,6 +164,7 @@ export function Shell() {
       </div>
 
       <SessionBanner />
+      <UpdateBanner />
     </div>
   );
 }
