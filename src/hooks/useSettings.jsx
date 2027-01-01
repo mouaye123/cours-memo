@@ -41,6 +41,12 @@ export function SettingsProvider({ children }) {
         if (value?.transcription?.modelId === 'Xenova/whisper-tiny') {
           value.transcription.modelId = 'Xenova/whisper-base';
         }
+        // Migration : la transcription distante et la traduction ont été retirées.
+        if (value) {
+          delete value.remote;
+          delete value.translation;
+          if (value.transcription) delete value.transcription.mode;
+        }
         // Migration : l'ancienne correction IA « clé personnelle » (fournisseur /
         // modèle / clé dans le navigateur) laisse place à la passerelle partagée.
         if (

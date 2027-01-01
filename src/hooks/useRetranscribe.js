@@ -1,7 +1,6 @@
 /**
- * Transcription différée d'un cours déjà enregistré.
- * - 'local'  : fichier audio décodé puis fenêtré (60 s) pour le moteur WASM
- * - 'remote' : fichier envoyé à l'API configurée (consentement déjà requis)
+ * Transcription différée d'un cours déjà enregistré, avec le moteur local :
+ * fichier audio décodé puis fenêtré pour le moteur WASM (Whisper).
  * Réutilise le stockage : les segments de la fiche sont remplacés.
  */
 import { useCallback, useState } from 'react';
@@ -12,7 +11,6 @@ import { updateCourse } from '../database/courses.js';
 import { decodeAudioTo16k } from '../audio/decode.js';
 import { AudioSegmenter, trimSilenceEdges } from '../audio/segmenter.js';
 import { RecognizerClient } from '../transcription/recognizer.js';
-import { transcribeAudioRemotely, isRemoteConfigured } from '../transcription/remoteEngine.js';
 import { isJunkWhisperText } from '../utils/text.js';
 import { uuid } from '../utils/id.js';
 import { MAX_RETRO_TX_DURATION_MS, SEGMENTER } from '../utils/constants.js';
@@ -36,7 +34,7 @@ export function useRetranscribe() {
         if (!audio) throw new Error('Aucun audio finalisé : rien à transcrire.');
         if ((audio.durationMs || 0) > MAX_RETRO_TX_DURATION_MS) {
           throw new Error(
-            'Cours trop long pour la transcription locale du téléphone — essayez le moteur distant (ou découpez l’enregistrement).',
+            'Cours trop long pour la transcription locale du téléphone (4 h maximum). Découpez l’enregistrement.',
           );
         }
         const pcm = await decodeAudioTo16k(audio.blob);
@@ -97,45 +95,5 @@ export function useRetranscribe() {
     [settings.transcription.modelId, settings.transcription.language, rec.phase],
   );
 
-  const runRemote = useCallback(
-    async (course) => {
-      setError(null);
-      setProgress(15);
-      setState('running');
-      try {
-        if (rec.phase !== 'idle') throw new Error("Une session d'enregistrement est déjà active.");
-        const cfg = settings.remote;
-        if (!isRemoteConfigured(cfg)) {
-          throw new Error('Configurez le service distant (et son consentement) dans Paramètres.');
-        }
-        const audio = await getCourseAudio(course.id);
-        if (!audio) throw new Error('Aucun audio finalisé : rien à transcrire.');
-        setProgress(35);
-        const result = await transcribeAudioRemotely(audio.blob, cfg, course.language || 'auto');
-        setProgress(90);
-        const normalized =
-          result.segments && result.segments.length
-            ? result.segments.map((s) => ({
-                id: uuid(),
-                startMs: s.startMs,
-                endMs: s.endMs,
-                text: s.text,
-              }))
-            : [{ id: uuid(), startMs: 0, endMs: audio.durationMs || 0, text: result.text }];
-        setProgress(100);
-        return await updateCourse(course.id, {
-          transcript: { segments: normalized, engine: 'remote' },
-          engineMode: 'remote',
-        });
-      } catch (e) {
-        setError(e.message || String(e));
-        return null;
-      } finally {
-        setState('idle');
-      }
-    },
-    [settings.remote, rec.phase],
-  );
-
-  return { state, progress, error, runLocal, runRemote };
+  return { state, progress, error, runLocal };
 }

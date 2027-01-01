@@ -16,14 +16,12 @@ import { Modal } from '../components/Modal.jsx';
 import { Icon } from '../components/Icon.jsx';
 import { Spinner } from '../components/IconSpinner.jsx';
 import { useToast } from '../hooks/useToast.jsx';
-import { useRecorder } from '../hooks/useRecorder.jsx';
 import { useRetranscribe } from '../hooks/useRetranscribe.js';
 import { useAiCorrect } from '../hooks/useAiCorrect.js';
 import { useOnline } from '../hooks/useOnline.js';
 import { useSettings } from '../hooks/useSettings.jsx';
-import { SUBJECTS, languageLabel, modelInfo } from '../utils/constants.js';
-import { formatDate, formatDuration } from '../utils/format.js';
-import { remoteHostLabel, isRemoteConfigured } from '../transcription/remoteEngine.js';
+import { SUBJECTS, languageLabel } from '../utils/constants.js';
+import { formatDate } from '../utils/format.js';
 import { aiHostLabel, isAiConfigured } from '../services/aiCorrect.js';
 
 export default function CourseDetail() {
@@ -32,7 +30,6 @@ export default function CourseDetail() {
   const toast = useToast();
   const online = useOnline();
   const { settings } = useSettings();
-  const rec = useRecorder();
   const retro = useRetranscribe();
 
   const [course, setCourse] = useState(null);
@@ -40,7 +37,6 @@ export default function CourseDetail() {
   const [titleDraft, setTitleDraft] = useState('');
   const [seekMs, setSeekMs] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [confirmRemote, setConfirmRemote] = useState(false);
   const [confirmAi, setConfirmAi] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [savingTitle, setSavingTitle] = useState(false);
@@ -148,7 +144,6 @@ export default function CourseDetail() {
         </div>
         <p className="tiny">
           {formatDate(course.createdAt)}
-          {course.transcript?.engine === 'remote' && ' · transcrit via un service distant'}
           {course.transcript?.engine === 'local' && ' · transcrit localement (Whisper WASM)'}
         </p>
       </div>
@@ -261,15 +256,7 @@ export default function CourseDetail() {
         ) : null}
 
         {segments.length === 0 && retro.state !== 'running' && (
-          <TranscribeEmpty
-            course={course}
-            online={online}
-            settings={settings}
-            retro={retro}
-            rec={rec}
-            onResult={setCourse}
-            onRemoteAsk={() => setConfirmRemote(true)}
-          />
+          <TranscribeEmpty course={course} retro={retro} onResult={setCourse} />
         )}
 
         {segments.length > 0 && (
@@ -289,44 +276,6 @@ export default function CourseDetail() {
           </p>
         )}
       </div>
-
-      <Modal
-        open={confirmRemote}
-        onClose={() => setConfirmRemote(false)}
-        title="Transcription via un service distant"
-        actions={
-          <>
-            <button className="btn ghost" onClick={() => setConfirmRemote(false)} disabled={retro.state === 'running'}>
-              Annuler
-            </button>
-            <button
-              className="btn primary"
-              disabled={retro.state === 'running'}
-              onClick={async () => {
-                const next = await retro.runRemote(course);
-                if (next) {
-                  setConfirmRemote(false);
-                }
-              }}
-            >
-              {retro.state === 'running' ? <Spinner size={16} /> : <Icon name="cloud" size={17} />}
-              Envoyer au service
-            </button>
-          </>
-        }
-      >
-        <p className="small muted">
-          Le fichier audio de ce cours ({formatDuration(course.durationMs)}) sera envoyé à{' '}
-          <strong>{remoteHostLabel(settings?.remote)}</strong> pour transcription. Il n'est pas
-          hébergé après usage par cette application, mais le prestataire peut en conserver une copie
-          selon sa réglementation.
-        </p>
-        {retro.error && (
-          <p className="help" style={{ color: 'var(--c-rec)' }}>
-            {retro.error}
-          </p>
-        )}
-      </Modal>
 
       <Modal
         open={confirmAi}
@@ -415,7 +364,7 @@ function ConfirmModalWrapper(props) {
   return <ConfirmModal {...props} />;
 }
 
-function TranscribeEmpty({ course, online, settings, retro, rec, onResult, onRemoteAsk }) {
+function TranscribeEmpty({ course, retro, onResult }) {
   if (course.status === 'recording') {
     return (
       <div className="note warn">
@@ -425,39 +374,23 @@ function TranscribeEmpty({ course, online, settings, retro, rec, onResult, onRem
       </div>
     );
   }
-  const localPossible = rec.phase === 'idle';
   return (
     <div className="card stack tight">
       <p className="small muted">Aucune transcription enregistrée. Vous pouvez la générer :</p>
       <button
         className="btn primary block"
-        disabled={!localPossible || retro.state === 'running'}
+        disabled={retro.state === 'running'}
         onClick={async () => {
           const next = await retro.runLocal(course);
           if (next) onResult(next);
         }}
       >
         {retro.state === 'running' ? <Spinner size={16} /> : <Icon name="cog" size={17} />}
-        Transcrire localement ({modelInfo(settings?.transcription?.modelId).label})
-      </button>
-      <button
-        className="btn ghost block"
-        disabled={!online || !isRemoteConfigured(settings?.remote)}
-        onClick={onRemoteAsk}
-        title={
-          !online
-            ? 'Connectez-vous à Internet pour utiliser un service distant.'
-            : !isRemoteConfigured(settings?.remote)
-              ? 'Configurez d’abord le service distant dans Paramètres.'
-              : 'Envoie le fichier audio au service configuré.'
-        }
-      >
-        <Icon name="cloud" size={17} />
-        Transcrire via le service distant
+        Transcrire localement
       </button>
       <p className="tiny">
         <Icon name="info" size={13} style={{ display: 'inline', verticalAlign: '-2px' }} /> La
-        transcription locale analyse l'audio par tranches de 60 s, sans réseau.
+        transcription locale analyse l'audio sur cet appareil (Whisper WASM), sans réseau.
       </p>
     </div>
   );

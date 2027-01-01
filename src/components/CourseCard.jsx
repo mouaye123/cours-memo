@@ -29,7 +29,6 @@ export function CourseCard({ course, snippet = true }) {
           {segs.length > 0 && (
             <span className="course-meta-dim">
               {segs.length} passage{segs.length > 1 ? 's' : ''}
-              {course.transcript?.engine === 'remote' ? ' · distant' : ''}
             </span>
           )}
         </div>

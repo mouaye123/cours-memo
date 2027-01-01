@@ -5,8 +5,8 @@ en PDF — **même avec une connexion limitée**. Application PWA React, pensée
 les téléphones Android, compatible ordinateur.
 
 > ⚠️ Confidentialité : vos cours ne quittent jamais votre appareil par défaut.
-> Les seules transmissions (modèle Whisper au premier lancement, services distants
-> facultatifs) sont affichées en clair dans l'interface.
+> Les seules transmissions (modèle Whisper au premier lancement, correction IA
+> facultative du texte) sont affichées en clair dans l'interface.
 
 ---
 
@@ -46,16 +46,14 @@ Sans eux, l'app fonctionne en mono-thread (plus lent).
 src/
   audio/          capture micro (MediaRecorder + PCM 16 kHz), segmentation,
                   décodage pour retranscription
-  transcription/  worker WASM Whisper (transformers.js), client Recognizer,
-                  moteur distant OpenAI-compatible
-  translation/    adaptateur LibreTranslate-compatible (désactivé si non configuré)
+  transcription/  worker WASM Whisper (transformers.js), client Recognizer
   database/       IndexedDB (idb) : cours, segments audio, audio finalisé, réglages
   services/       PDF (jsPDF), quota de stockage, correction IA du texte
   hooks/          Session d'enregistrement transversale, réglages, toasts, en ligne,
                   installation PWA, retranscription différée, correction IA
   components/     Shell (nav mobile/desktop), modales, transcription éditable, lecteur…
   pages/          Accueil, Enregistrement, Transcription en direct, Mes cours,
-                  Détail cours, Traduction, Paramètres
+                  Détail cours, Paramètres
   utils/          formatage (fr), constantes, nettoyage texte
 ```
 
@@ -96,12 +94,11 @@ d'isolation (COOP/COEP) : la transcription tourne en **multi-thread WASM**.
 
 ## Configuration (facultative)
 
-Voir `docs/CONFIGURATION.md` : transcription distante (OpenAI/Groq/perso), **correction
-IA de la transcription** via une passerelle Vercel gratuite (`api/chat.js`, clé
-fournisseur côté serveur — **aucune clé à saisir pour les utilisateurs**) et traduction
-LibreTranslate. Guide de déploiement : `docs/VERCEL.md`. Aucun compte n'est requis pour
-utiliser l'application : elle est 100 % locale par défaut, et rien n'est envoyé sans
-consentement explicite.
+Voir `docs/CONFIGURATION.md` : **correction IA de la transcription** via une
+passerelle Vercel gratuite (`api/chat.js`, clé fournisseur côté serveur — **aucune clé
+à saisir pour les utilisateurs**). Guide de déploiement : `docs/VERCEL.md`. Aucun
+compte n'est requis pour utiliser l'application : elle est 100 % locale par défaut,
+et rien n'est envoyé sans consentement explicite.
 
 ## Tests manuels
 
@@ -110,8 +107,7 @@ installée et le mode hors ligne (ce qu'un agent ne peut pas automatiser).
 
 ## Feuille de route
 
-`docs/ROADMAP.md` — v0.2 export/import local, v0.3 traduction locale,
-v0.4 résumés IA.
+`docs/ROADMAP.md` — v0.2 export/import local, v0.3 résumés IA.
 
 ## Enregistrement responsable
 

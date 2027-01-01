@@ -1,30 +1,12 @@
 # Configuration facultative
 
-Trois intégrations *externes* sont possibles — chacune est **désactivée par défaut**.
-Rien ne part sans votre accord explicite (consentement dans Paramètres + rappel à l'usage).
+Une seule intégration *externe* est possible — la **correction IA de la transcription** —
+et elle est **désactivée par défaut**. Rien ne part sans votre accord explicite
+(consentement dans Paramètres + rappel à l'usage).
 
 ---
 
-## 1. Transcription distante (OpenAI-compatible)
-
-Utilisée uniquement pour les transcriptions « après coup » d'un cours déjà enregistré.
-
-Paramètres → **Transcription distante** :
-
-| Champ | Exemple |
-|---|---|
-| URL de base | `https://api.openai.com/v1` · `https://api.groq.com/openai/v1` · votre relais |
-| Modèle | `whisper-1`, `gpt-4o-mini-transcribe` (OpenAI), `whisper-large-v3` (Groq) |
-| Clé API | clé limitée à la fonction audio — jamais une clé admin |
-
-Le client appelle `POST {url}/audio/transcriptions` avec `multipart/form-data`
-(`file`, `model`, `language`, `response_format=verbose_json`).
-L'UI affiche toujours **l'hôte destinataire** avant l'envoi (modale de consentement).
-
-> Respect RGPD : préférer un serveur auto-hébergé (faster-whisper, Speaches, …)
-> pour des cours contenant des données de personnes.
-
-## 2. Correction IA de la transcription (passerelle Vercel — aucune clé utilisateur)
+## Correction IA de la transcription (passerelle Vercel — aucune clé utilisateur)
 
 Paramètres → **Correction IA** : l'utilisateur active simplement le consentement
 (« J'accepte que le texte des cours soit envoyé au service de correction IA »).
@@ -66,15 +48,6 @@ Variables d'environnement Vercel : `GROQ_API_KEY` (ou `AI_API_KEY`), `AI_MODEL` 
 > passerelle. En cas de `429`, l'application affiche un message clair et invite à réessayer
 > plus tard. Pour un usage à grande échelle, prévoir une offre payante ou un modèle
 > économique (la passerelle est le point d'entrée tout désigné pour cela).
-
-## 3. Traduction (LibreTranslate-compatible)
-
-Paramètres → **Traduction** : URL d'une instance (ex. `https://libretranslate.com`)
-et clé le cas échéant. API : `POST {url}/translate` avec
-`{ q, source:'auto', target, format:'text', api_key }`.
-Textes coupés par lots de 4 500 caractères, barre de progression.
-
-Auto-hébergement possible (Docker `libretranslate`) — aucune dépendance à un SaaS.
 
 ---
 

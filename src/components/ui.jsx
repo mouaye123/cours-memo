@@ -47,13 +47,3 @@ export function ProgressBar({ value, className = '' }) {
     </div>
   );
 }
-
-/** Badge d'état de connexion réseau. */
-export function OnlineChip({ online }) {
-  return (
-    <span className="chip">
-      <Icon name={online ? 'wifi' : 'wifiOff'} size={14} />
-      {online ? 'En ligne' : 'Hors ligne'}
-    </span>
-  );
-}

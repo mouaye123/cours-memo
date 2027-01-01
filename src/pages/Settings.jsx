@@ -1,4 +1,4 @@
-/** Paramètres : apparence, moteur local, services distants (transcription, correction IA, traduction), données. */
+/** Paramètres : apparence, moteur local, correction IA, données. */
 import { useEffect, useRef, useState } from 'react';
 import { useSettings } from '../hooks/useSettings.jsx';
 import { useToast } from '../hooks/useToast.jsx';
@@ -184,52 +184,6 @@ export default function Settings() {
         </div>
       </section>
 
-      {/* Service distant */}
-      <section className="card stack">
-        <h2>
-          <Icon name="cloud" size={17} /> Transcription distante (facultative)
-        </h2>
-        <p className="tiny">
-          Compatible API OpenAI (OpenAI, Groq, serveur auto-hébergé, …). <strong>Rien n'est
-          envoyé sans consentement explicite</strong>, et l'UI rappelle toujours l'adresse utilisée.
-        </p>
-        <Field label="URL de base" hint="Ex. https://api.openai.com/v1 ou https://exemple.groq.com/openai/v1">
-          <input
-            className="input"
-            value={t.remote.url}
-            placeholder="https://…/v1"
-            onChange={(e) => setSettings({ remote: { ...t.remote, url: e.target.value.trim() } })}
-          />
-        </Field>
-        <Field label="Modèle" hint="whisper-1, gpt-4o-mini-transcribe, whisper-large-v3 (Groq)…">
-          <input
-            className="input"
-            value={t.remote.model}
-            onChange={(e) => setSettings({ remote: { ...t.remote, model: e.target.value.trim() } })}
-            style={{ maxWidth: 260 }}
-          />
-        </Field>
-        <Field
-          label="Clé API"
-          hint="Stockée uniquement dans l'IndexedDB de ce navigateur. Utilisez une clé limitée au service de transcription."
-        >
-          <input
-            className="input"
-            type="password"
-            autoComplete="off"
-            value={t.remote.key}
-            onChange={(e) => setSettings({ remote: { ...t.remote, key: e.target.value.trim() } })}
-            style={{ maxWidth: 340 }}
-          />
-        </Field>
-        <Switch
-          checked={t.remote.consent}
-          disabled={!t.remote.url || !t.remote.key}
-          onChange={(v) => setSettings({ remote: { ...t.remote, consent: v } })}
-          label="J'accepte que l'audio des cours soit transmis au service ci-dessus, à ma demande."
-        />
-      </section>
-
       {/* Correction IA */}
       <section className="card stack">
         <h2>
@@ -302,32 +256,6 @@ export default function Settings() {
             </Field>
           </div>
         </details>
-      </section>
-
-      {/* Traduction */}
-      <section className="card stack">
-        <h2>
-          <Icon name="translate" size={17} /> Traduction (facultative)
-        </h2>
-        <p className="tiny">Service compatible LibreTranslate : POST /translate.</p>
-        <Field label="URL" hint="Ex. https://libretranslate.com (ou votre instance).">
-          <input
-            className="input"
-            value={t.translation.url}
-            placeholder="https://…"
-            onChange={(e) => setSettings({ translation: { ...t.translation, url: e.target.value.trim() } })}
-          />
-        </Field>
-        <Field label="Clé API (si nécessaire)">
-          <input
-            className="input"
-            type="password"
-            autoComplete="off"
-            value={t.translation.key}
-            onChange={(e) => setSettings({ translation: { ...t.translation, key: e.target.value.trim() } })}
-            style={{ maxWidth: 340 }}
-          />
-        </Field>
       </section>
 
       {/* Données */}

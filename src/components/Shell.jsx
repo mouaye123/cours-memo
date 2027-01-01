@@ -13,7 +13,6 @@ const NAV_ITEMS = [
   { to: '/', icon: 'home', label: 'Accueil', end: true },
   { to: '/courses', icon: 'book', label: 'Mes cours', match: ['/courses', '/course'] },
   { to: '/record', icon: 'mic', label: 'Enregistrer', rec: true },
-  { to: '/translate', icon: 'translate', label: 'Traduction' },
   { to: '/settings', icon: 'cog', label: 'Réglages' },
 ];
 

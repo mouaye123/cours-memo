@@ -10,7 +10,6 @@ import RecordPage from './pages/Record.jsx';
 import LiveTranscript from './pages/LiveTranscript.jsx';
 import CoursesPage from './pages/Courses.jsx';
 import CourseDetail from './pages/CourseDetail.jsx';
-import TranslatePage from './pages/Translate.jsx';
 import SettingsPage from './pages/Settings.jsx';
 
 function NotFound() {
@@ -80,7 +79,6 @@ export default function App() {
                   <Route path="live" element={<LiveTranscript />} />
                   <Route path="courses" element={<CoursesPage />} />
                   <Route path="course/:courseId" element={<CourseDetail />} />
-                  <Route path="translate" element={<TranslatePage />} />
                   <Route path="settings" element={<SettingsPage />} />
                   <Route path="*" element={<NotFound />} />
                 </Route>

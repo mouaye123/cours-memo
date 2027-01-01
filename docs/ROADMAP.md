@@ -6,27 +6,19 @@
 - Transcription locale **réelle** : Whisper (transformers.js/ONNX WASM) dans un Web Worker,
   fenêtrage par détection de silence, horodatages, sauvegarde progressive segment par segment.
 - Transcription différée locale d'un audio existant (tranches de 60 s).
-- Transcription distante OpenAI-compatible (consentement + affichage de l'hôte).
 - Bibliothèque : recherche plein texte, matières, tri, édition de segments, suppression
   en cascade, PDF A4 paginé.
 - PWA : manifest + service worker (autoUpdate), icônes générées, off-line shell,
   prompt d'installation réel.
 - Réglages : modèle local (téléchargement/vérification avec progression), langue,
   thème, statistiques de stockage, purge totale, persistance renforcée.
-- Traduction via instance LibreTranslate-compatible configurée explicitement.
 
 ## v0.2 — Export / import local
 
 - Export/import local (JSON ou archive téléchargée manuellement), sans compte ni cloud.
 - Restauration d'une sauvegarde sur un autre appareil.
 
-## v0.3 — Traduction locale
-
-- Argos Translate (WASM) ou NLLB-mini via transformers.js, modèles téléchargeables
-  et retenus en cache, même principe de statut honnête que Whisper.
-- Traduction segment par segment dans la fiche du cours (bilingue côte à côte).
-
-## v0.4 — Résumé intelligent
+## v0.3 — Résumé intelligent
 
 - ✅ Déjà livré : **correction IA de la transcription** via une passerelle serverless
   (Vercel, `api/chat.js`, clé fournisseur côté serveur : aucune clé pour l'utilisateur),

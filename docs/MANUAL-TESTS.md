@@ -70,14 +70,7 @@ Parler 1 à 2 minutes (ex. lecture d'un article à voix haute, avec des pauses).
 | Chrome Android / Chrome desktop → menus → « Installer l'application » | Icône CoursMemo posée ; lancement plein écran (sans barre d'URL). |
 | Serve d'abord `npm run preview` (production), installer, couper le réseau, relancer | L'app démarre sans connexion (précaché Workbox) ; lecture/édition de cours OK. La transcription exige uniquement que le modèle soit déjà téléchargé. |
 
-## 8. Facultatif — moteur distant (consentement explicite)
-
-| Action | Résultat attendu |
-|---|---|
-| Réglages → « Transcription distante » : URL (OpenAI/Groq/auto-hébergé), modèle, clé limitée | La clé reste dans l'IndexedDB de CE navigateur. Rien n'est envoyé tant que le consentement n'est pas activé. |
-| Ré-transcrire un audio via le distant | L'interface affiche l'adresse de service utilisée, avant l'envoi. |
-
-## 8 bis. Facultatif — correction IA de la transcription
+## 8. Facultatif — correction IA de la transcription
 
 | Action | Résultat attendu |
 |---|---|
