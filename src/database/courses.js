@@ -72,6 +72,41 @@ export async function replaceSegment(courseId, segmentId, text) {
   return next;
 }
 
+/**
+ * Applique des corrections issues de l'IA (lot de segments) et horodate
+ * la fiche. Les segments absents ou vides sont laissés intacts.
+ */
+export async function applyAiCorrection(courseId, updates) {
+  const db = await getDb();
+  const current = await db.get('courses', courseId);
+  if (!current) return null;
+  const byId = new Map(
+    (updates || [])
+      .filter((u) => u && u.id != null && typeof u.text === 'string')
+      .map((u) => [u.id, tidyTranscriptText(u.text)]),
+  );
+  const segments = [];
+  for (const s of current.transcript?.segments || []) {
+    if (!byId.has(s.id)) {
+      segments.push(s);
+      continue;
+    }
+    const text = byId.get(s.id);
+    // Texte vide = bruit / hors sujet retiré par l'IA : le segment est supprimé.
+    if (!text) continue;
+    segments.push(text === s.text ? s : { ...s, text, aiCorrected: true });
+  }
+  const now = new Date().toISOString();
+  const next = {
+    ...current,
+    updatedAt: now,
+    aiCorrectedAt: now,
+    transcript: { ...(current.transcript || {}), segments },
+  };
+  await db.put('courses', next);
+  return next;
+}
+
 export async function deleteSegment(courseId, segmentId) {
   const db = await getDb();
   const current = await db.get('courses', courseId);

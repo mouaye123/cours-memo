@@ -50,9 +50,9 @@ src/
                   moteur distant OpenAI-compatible
   translation/    adaptateur LibreTranslate-compatible (désactivé si non configuré)
   database/       IndexedDB (idb) : cours, segments audio, audio finalisé, réglages
-  services/       PDF (jsPDF), quota de stockage
+  services/       PDF (jsPDF), quota de stockage, correction IA du texte
   hooks/          Session d'enregistrement transversale, réglages, toasts, en ligne,
-                  installation PWA, retranscription différée
+                  installation PWA, retranscription différée, correction IA
   components/     Shell (nav mobile/desktop), modales, transcription éditable, lecteur…
   pages/          Accueil, Enregistrement, Transcription en direct, Mes cours,
                   Détail cours, Traduction, Paramètres
@@ -96,8 +96,10 @@ pas les en-têtes COOP/COEP, la transcription y tourne donc en **mono-thread WAS
 
 ## Configuration (facultative)
 
-Voir `docs/CONFIGURATION.md` : transcription distante (OpenAI/Groq/perso) et
-traduction LibreTranslate. Aucun compte n'est requis : l'application est 100 % locale.
+Voir `docs/CONFIGURATION.md` : transcription distante (OpenAI/Groq/perso), **correction
+IA de la transcription** (Groq, OpenRouter, Gemini, Cerebras… — gratuit avec quotas) et
+traduction LibreTranslate. Aucun compte n'est requis : l'application est 100 % locale
+par défaut, et rien n'est envoyé sans consentement explicite.
 
 ## Tests manuels
 

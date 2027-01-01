@@ -76,6 +76,53 @@ export function modelInfo(id) {
   return WHISPER_MODELS.find((m) => m.id === id) || WHISPER_MODELS[0];
 }
 
+/**
+ * Fournisseurs de correction IA (API de texte compatible OpenAI, /chat/completions).
+ * Tous proposent une offre gratuite (quotas variables, à vérifier chez le fournisseur).
+ * Les champs URL/modèle restent modifiables dans les Paramètres.
+ */
+export const AI_PROVIDERS = [
+  {
+    id: 'groq',
+    label: 'Groq (gratuit, rapide)',
+    url: 'https://api.groq.com/openai/v1',
+    model: 'llama-3.3-70b-versatile',
+    keysUrl: 'https://console.groq.com/keys',
+    note: 'Gratuit sans carte bancaire. Créez une clé sur console.groq.com.',
+  },
+  {
+    id: 'openrouter',
+    label: 'OpenRouter (modèles « :free »)',
+    url: 'https://openrouter.ai/api/v1',
+    model: 'meta-llama/llama-3.3-70b-instruct:free',
+    keysUrl: 'https://openrouter.ai/keys',
+    note: 'Choisissez un modèle dont le nom se termine par « :free » — quotas quotidiens limités.',
+  },
+  {
+    id: 'gemini',
+    label: 'Google Gemini (free tier)',
+    url: 'https://generativelanguage.googleapis.com/v1beta/openai/',
+    model: 'gemini-2.5-flash',
+    keysUrl: 'https://aistudio.google.com/apikey',
+    note: 'Clé gratuite sur Google AI Studio. Sur le free tier, les contenus peuvent servir à améliorer les produits Google.',
+  },
+  {
+    id: 'cerebras',
+    label: 'Cerebras (gratuit)',
+    url: 'https://api.cerebras.ai/v1',
+    model: 'llama-3.3-70b',
+    keysUrl: 'https://cloud.cerebras.ai',
+    note: 'Gratuit, très rapide. Créez une clé dans la console Cerebras.',
+  },
+  {
+    id: 'custom',
+    label: 'Personnalisé (compatible OpenAI)',
+    url: '',
+    model: '',
+    note: 'Tout service exposant POST /chat/completions (serveur auto-hébergé, Ollama, etc.).',
+  },
+];
+
 /** Réglages par défaut (persistés dans IndexedDB). */
 export const DEFAULT_SETTINGS = {
   theme: 'system', // 'system' | 'light' | 'dark'
@@ -88,6 +135,14 @@ export const DEFAULT_SETTINGS = {
   remote: {
     url: '',
     model: 'whisper-1',
+    key: '',
+    consent: false,
+  },
+  ai: {
+    // Correction du texte (cohérence / orthographe) via API compatible OpenAI.
+    provider: 'groq',
+    url: 'https://api.groq.com/openai/v1',
+    model: 'llama-3.3-70b-versatile',
     key: '',
     consent: false,
   },

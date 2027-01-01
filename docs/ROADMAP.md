@@ -28,6 +28,9 @@
 
 ## v0.4 — Résumé intelligent
 
+- ✅ Déjà livré : **correction IA de la transcription** via API texte compatible OpenAI
+  (Groq, OpenRouter, Gemini, Cerebras… — offres gratuites), qui corrige orthographe,
+  homophones et termes techniques et retire les bavardages hors sujet.
 - Extraction locale : mots-clés fréquences+TP-IDF, listes de définitions
   (« signifie », « est défini comme »…).
 - Résumé par LLM **local** léger (extractions) ou service distant configuré
@@ -39,7 +42,7 @@
 - Transcription **live** pendant l'enregistrement : le téléphone doit rester écran allumé
   ( restrictions WebAudio sur Android quand l'écran s'éteint) ; l'audio continue d'être
   enregistré une fois le modèle prêt, les segments perdus sont signalés.
-- Whisper-tiny : qualité moyenne en frangçais pour les cours techniques — base/small
+- Whisper-tiny : qualité moyenne en français pour les cours techniques — base/small
   recommandés si l'appareil le permet.
 - MédiaRecorder indisponible sur très vieux Safari : transcription live sans fichier audio.
 - Multi-thread WASM nécessite les en-têtes COOP/COEP chez l'hébergeur.

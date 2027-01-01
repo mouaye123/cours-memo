@@ -77,6 +77,14 @@ Parler 1 à 2 minutes (ex. lecture d'un article à voix haute, avec des pauses).
 | Réglages → « Transcription distante » : URL (OpenAI/Groq/auto-hébergé), modèle, clé limitée | La clé reste dans l'IndexedDB de CE navigateur. Rien n'est envoyé tant que le consentement n'est pas activé. |
 | Ré-transcrire un audio via le distant | L'interface affiche l'adresse de service utilisée, avant l'envoi. |
 
+## 8 bis. Facultatif — correction IA de la transcription
+
+| Action | Résultat attendu |
+|---|---|
+| Réglages → « Correction IA » : choisir Groq (ou OpenRouter/Gemini/Cerebras), coller une clé gratuite, « Tester la connexion » | Badge « Connexion OK » et notification de succès ; la clé reste dans l'IndexedDB de ce navigateur. |
+| Activer le consentement, ouvrir un cours transcrit → « Corriger avec l’IA » → confirmer | L'hôte et le modèle destinataires sont affichés ; la progression avance lot par lot ; orthographe, homophones et bavardages hors sujet sont nettoyés ; les corrections sont persistées. |
+| Clé invalide / quota atteint / hors ligne | Message français explicite (401/403, 429, réseau/CORS) ; le texte d'origine reste intact et les lots déjà corrigés sont conservés. |
+
 ## Déjà vérifié automatiquement (navigateur piloté)
 
 - Écran du shell, les 8 pages, 404 « Page inconnue », aucune erreur de console.

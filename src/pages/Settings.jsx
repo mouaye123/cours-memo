@@ -1,4 +1,4 @@
-/** Paramètres : apparence, moteur local, service distant, traduction, données. */
+/** Paramètres : apparence, moteur local, services distants (transcription, correction IA, traduction), données. */
 import { useEffect, useRef, useState } from 'react';
 import { useSettings } from '../hooks/useSettings.jsx';
 import { useToast } from '../hooks/useToast.jsx';
@@ -9,7 +9,14 @@ import { ConfirmModal } from '../components/Modal.jsx';
 import { Icon } from '../components/Icon.jsx';
 import { Spinner } from '../components/IconSpinner.jsx';
 import { RecognizerClient, checkLocalSupport } from '../transcription/recognizer.js';
-import { SUBJECTS, LANGUAGES, WHISPER_MODELS, modelInfo } from '../utils/constants.js';
+import {
+  AI_PROVIDERS,
+  SUBJECTS,
+  LANGUAGES,
+  WHISPER_MODELS,
+  modelInfo,
+} from '../utils/constants.js';
+import { testAiConnection } from '../services/aiCorrect.js';
 import { getStorageReport, requestPersistence } from '../services/storage.js';
 import { deleteAllLocalData } from '../database/courses.js';
 import { formatBytes } from '../utils/format.js';
@@ -29,6 +36,7 @@ export default function Settings() {
   const [report, setReport] = useState(null);
   const [confirmPurge, setConfirmPurge] = useState(false);
   const [purging, setPurging] = useState(false);
+  const [aiTest, setAiTest] = useState({ status: 'idle', message: '' });
 
   useEffect(() => {
     getStorageReport().then(setReport).catch(() => setReport(null));
@@ -225,6 +233,134 @@ export default function Settings() {
           disabled={!t.remote.url || !t.remote.key}
           onChange={(v) => setSettings({ remote: { ...t.remote, consent: v } })}
           label="J'accepte que l'audio des cours soit transmis au service ci-dessus, à ma demande."
+        />
+      </section>
+
+      {/* Correction IA */}
+      <section className="card stack">
+        <h2>
+          <Icon name="sparkles" size={17} /> Correction IA (facultative)
+        </h2>
+        <p className="tiny">
+          Un modèle de texte relit la transcription pour corriger l'orthographe, les homophones et
+          les termes mal reconnus, et retirer les bavardages hors sujet.{' '}
+          <strong>Seul le texte est envoyé</strong> (jamais l'audio), et rien n'est envoyé sans
+          votre accord. Compatible avec les API gratuites « OpenAI » : Groq, OpenRouter, Gemini,
+          Cerebras…
+        </p>
+        <Field label="Fournisseur" hint={AI_PROVIDERS.find((p) => p.id === t.ai.provider)?.note}>
+          <select
+            className="select"
+            value={t.ai.provider}
+            onChange={(e) => {
+              const p = AI_PROVIDERS.find((x) => x.id === e.target.value) || AI_PROVIDERS[0];
+              setSettings({
+                ai: {
+                  ...t.ai,
+                  provider: p.id,
+                  url: p.url || t.ai.url,
+                  model: p.model || t.ai.model,
+                },
+              });
+              setAiTest({ status: 'idle', message: '' });
+            }}
+            style={{ maxWidth: 340 }}
+          >
+            {AI_PROVIDERS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+        {AI_PROVIDERS.find((p) => p.id === t.ai.provider)?.keysUrl && (
+          <p className="tiny" style={{ marginTop: -6 }}>
+            <a
+              href={AI_PROVIDERS.find((p) => p.id === t.ai.provider).keysUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Obtenir une clé API gratuite →
+            </a>
+          </p>
+        )}
+        <Field label="URL de base" hint="Compatible OpenAI : POST /chat/completions.">
+          <input
+            className="input"
+            value={t.ai.url}
+            placeholder="https://…/v1"
+            onChange={(e) => {
+              setSettings({ ai: { ...t.ai, url: e.target.value.trim() } });
+              if (aiTest.status !== 'idle') setAiTest({ status: 'idle', message: '' });
+            }}
+          />
+        </Field>
+        <Field label="Modèle">
+          <input
+            className="input"
+            value={t.ai.model}
+            placeholder="llama-3.3-70b-versatile"
+            onChange={(e) => {
+              setSettings({ ai: { ...t.ai, model: e.target.value.trim() } });
+              if (aiTest.status !== 'idle') setAiTest({ status: 'idle', message: '' });
+            }}
+            style={{ maxWidth: 340 }}
+          />
+        </Field>
+        <Field
+          label="Clé API"
+          hint="Stockée uniquement dans IndexedDB de ce navigateur. Utilisez une clé gratuite dédiée."
+        >
+          <input
+            className="input"
+            type="password"
+            autoComplete="off"
+            value={t.ai.key}
+            placeholder="Votre clé API…"
+            onChange={(e) => {
+              setSettings({ ai: { ...t.ai, key: e.target.value.trim() } });
+              if (aiTest.status !== 'idle') setAiTest({ status: 'idle', message: '' });
+            }}
+            style={{ maxWidth: 340 }}
+          />
+        </Field>
+        <div className="row wrap tight">
+          <button
+            className="btn ghost"
+            disabled={
+              !online || !t.ai.url || !t.ai.key || !t.ai.model || aiTest.status === 'testing'
+            }
+            onClick={async () => {
+              setAiTest({ status: 'testing', message: '' });
+              try {
+                await testAiConnection(t.ai);
+                setAiTest({ status: 'ok', message: 'Connexion OK' });
+                toast.success("Le service d'IA répond correctement.");
+              } catch (e) {
+                setAiTest({ status: 'error', message: e.message || 'Échec du test' });
+              }
+            }}
+          >
+            {aiTest.status === 'testing' ? (
+              <Spinner size={16} />
+            ) : (
+              <Icon name="sparkles" size={16} />
+            )}
+            {aiTest.status === 'testing' ? 'Test en cours…' : 'Tester la connexion'}
+          </button>
+          {aiTest.status === 'ok' && <span className="badge ok">Connexion OK</span>}
+          {!online && <span className="help">Hors ligne : le test nécessite Internet.</span>}
+        </div>
+        {aiTest.status === 'error' && (
+          <p className="help" style={{ color: 'var(--c-rec)' }}>
+            {aiTest.message}
+          </p>
+        )}
+        <Switch
+          checked={t.ai.consent}
+          disabled={!t.ai.url || !t.ai.key || !t.ai.model}
+          onChange={(v) => setSettings({ ai: { ...t.ai, consent: v } })}
+          label="J'accepte que le texte des cours soit envoyé au service ci-dessus pour correction, à ma demande."
         />
       </section>
 

@@ -1,6 +1,6 @@
 /** Fiche cours : lecture audio, édition titre/matière/transcription, export PDF, retranscription, suppression. */
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   getCourse,
   updateCourse,
@@ -18,11 +18,13 @@ import { Spinner } from '../components/IconSpinner.jsx';
 import { useToast } from '../hooks/useToast.jsx';
 import { useRecorder } from '../hooks/useRecorder.jsx';
 import { useRetranscribe } from '../hooks/useRetranscribe.js';
+import { useAiCorrect } from '../hooks/useAiCorrect.js';
 import { useOnline } from '../hooks/useOnline.js';
 import { useSettings } from '../hooks/useSettings.jsx';
 import { SUBJECTS, languageLabel, modelInfo } from '../utils/constants.js';
 import { formatDate, formatDuration } from '../utils/format.js';
 import { remoteHostLabel, isRemoteConfigured } from '../transcription/remoteEngine.js';
+import { aiHostLabel, isAiConfigured } from '../services/aiCorrect.js';
 
 export default function CourseDetail() {
   const { courseId } = useParams();
@@ -39,8 +41,10 @@ export default function CourseDetail() {
   const [seekMs, setSeekMs] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmRemote, setConfirmRemote] = useState(false);
+  const [confirmAi, setConfirmAi] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [savingTitle, setSavingTitle] = useState(false);
+  const ai = useAiCorrect(setCourse);
 
   const refresh = useCallback(async () => {
     try {
@@ -80,6 +84,13 @@ export default function CourseDetail() {
   }
 
   const segments = course.transcript?.segments || [];
+  const aiConfigured = isAiConfigured(settings?.ai);
+  const aiNeedsSetup = !settings?.ai?.url || !settings?.ai?.key || !settings?.ai?.model;
+  const aiDisabledReason = !online
+    ? 'Connectez-vous à Internet pour utiliser la correction IA.'
+    : !aiConfigured
+      ? 'Activez la correction IA (clé + consentement) dans les Paramètres.'
+      : null;
 
   /** Applique une écriture de fiche, met à jour l'état, retourne la fiche. */
   const patchLocal = async (makePatch) => {
@@ -173,11 +184,64 @@ export default function CourseDetail() {
       <div>
         <div className="row between wrap tight" style={{ marginBottom: 8 }}>
           <h2>Transcription</h2>
-          <span className="chip">
-            <Icon name="fileText" size={13} />
-            {segments.length} segment{segments.length > 1 ? 's' : ''}
-          </span>
+          <div className="row wrap tight">
+            <span className="chip">
+              <Icon name="fileText" size={13} />
+              {segments.length} segment{segments.length > 1 ? 's' : ''}
+            </span>
+            {segments.length > 0 && ai.state !== 'running' && (
+              <button
+                className="btn ghost"
+                disabled={Boolean(aiDisabledReason) || retro.state === 'running'}
+                onClick={() => setConfirmAi(true)}
+                title={aiDisabledReason || 'Corriger et nettoyer la transcription avec un modèle de texte.'}
+              >
+                <Icon name="sparkles" size={16} />
+                Corriger avec l’IA
+              </button>
+            )}
+          </div>
         </div>
+
+        {segments.length > 0 && aiNeedsSetup && (
+          <p className="help" style={{ marginBottom: 8 }}>
+            <Icon
+              name="sparkles"
+              size={13}
+              style={{ display: 'inline', verticalAlign: '-2px', marginRight: 4 }}
+            />
+            Correction IA facultative (gratuite avec Groq, Gemini…) :{' '}
+            <Link to="/settings">configurer dans les Paramètres</Link>.
+          </p>
+        )}
+        {segments.length > 0 && !aiNeedsSetup && !aiConfigured && (
+          <p className="help" style={{ marginBottom: 8 }}>
+            <Icon
+              name="sparkles"
+              size={13}
+              style={{ display: 'inline', verticalAlign: '-2px', marginRight: 4 }}
+            />
+            Correction IA configurée : activez le consentement dans{' '}
+            <Link to="/settings">les Paramètres</Link> pour l’utiliser.
+          </p>
+        )}
+
+        {ai.state === 'running' && (
+          <div className="card compact stack tight" style={{ marginBottom: 10 }}>
+            <div className="row" style={{ gap: 8 }}>
+              <Spinner size={15} />
+              <span className="small">
+                Correction IA en cours… {ai.progress} % (chaque lot corrigé est enregistré)
+              </span>
+            </div>
+            <ProgressBar value={ai.progress} />
+          </div>
+        )}
+        {ai.error && ai.state === 'idle' && !confirmAi && (
+          <p className="help" style={{ color: 'var(--c-rec)', marginBottom: 8 }}>
+            {ai.error}
+          </p>
+        )}
 
         {retro.state === 'running' || retro.error ? (
           <div className="card compact stack tight" style={{ marginBottom: 10 }}>
@@ -261,6 +325,58 @@ export default function CourseDetail() {
         {retro.error && (
           <p className="help" style={{ color: 'var(--c-rec)' }}>
             {retro.error}
+          </p>
+        )}
+      </Modal>
+
+      <Modal
+        open={confirmAi}
+        onClose={() => {
+          if (ai.state !== 'running') setConfirmAi(false);
+        }}
+        title="Corriger la transcription avec l’IA"
+        actions={
+          <>
+            <button
+              className="btn ghost"
+              onClick={() => setConfirmAi(false)}
+              disabled={ai.state === 'running'}
+            >
+              Annuler
+            </button>
+            <button
+              className="btn primary"
+              disabled={ai.state === 'running'}
+              onClick={async () => {
+                const next = await ai.run(course);
+                if (next) {
+                  setConfirmAi(false);
+                  toast.success('Transcription corrigée par l’IA.');
+                }
+              }}
+            >
+              {ai.state === 'running' ? (
+                <Spinner size={16} />
+              ) : (
+                <Icon name="sparkles" size={17} />
+              )}
+              {ai.state === 'running' ? 'Correction…' : 'Envoyer le texte'}
+            </button>
+          </>
+        }
+      >
+        <p className="small muted">
+          Le texte de ce cours ({segments.length} segment{segments.length > 1 ? 's' : ''}) sera
+          envoyé à <strong>{aiHostLabel(settings?.ai)}</strong>
+          {settings?.ai?.model ? ` (${settings.ai.model})` : ''} pour corriger l’orthographe, les
+          homophones et les termes mal reconnus, et retirer les bavardages hors sujet. L’audio
+          n’est jamais envoyé. Les corrections sont enregistrées lot par lot.
+        </p>
+        {ai.state === 'running' && <ProgressBar value={ai.progress} />}
+        {ai.error && (
+          <p className="help" style={{ color: 'var(--c-rec)' }}>
+            {ai.error}
+            {ai.progress > 0 ? ' Les lots déjà corrigés ont été conservés.' : ''}
           </p>
         )}
       </Modal>
