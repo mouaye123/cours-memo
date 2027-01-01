@@ -94,7 +94,7 @@ export default function Record() {
           <div className="divider" />
           <div className="row wrap tight">
             <span className="chip accent">
-              <Icon name="cog" size={13} /> {modelInfo(settings?.transcription?.modelId || 'Xenova/whisper-tiny').label}
+              <Icon name="cog" size={13} /> {modelInfo(settings?.transcription?.modelId || 'Xenova/whisper-base').label}
             </span>
             <span className="chip">
               Whisper local · {modelInfo(settings?.transcription?.modelId).size}

@@ -65,9 +65,15 @@ export async function createWhisperEngine({ modelId, language, onStatus }) {
   return {
     async transcribe(pcm) {
       if (!pcm || pcm.length === 0) return '';
+      // chunk_length_s : au-delà de 30 s, transformers.js tronque
+      // silencieusement l'audio à ses 30 premières secondes. Le découpage
+      // interne (avec chevauchement) couvre tout l'audio si un appelant
+      // dépasse cette durée.
       const output = await asr(pcm, {
         language: requested,
         task: 'transcribe',
+        chunk_length_s: 30,
+        stride_length_s: 5,
       });
       return output?.text || '';
     },

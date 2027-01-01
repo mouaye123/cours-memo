@@ -60,14 +60,35 @@ export class AudioSegmenter {
     return (this.pending.length * 1000) / this.rate;
   }
 
-  /** Position du silence le plus marqué dans une zone (retourne un index absolu, ou null). */
-  _pickSilentPoint(fromSample, toSample) {
+  /** Image RMS la plus basse d'une zone (retourne un index absolu, ou null). */
+  _pickQuietestPoint(fromSample, toSample) {
     const zone = this.pending.subarray(fromSample, toSample);
     if (zone.length < WIN * 2) return null;
     const rms = frameRms(zone, WIN);
     let best = -1;
     for (let i = 0; i < rms.length; i++) {
       if (best === -1 || rms[i] < rms[best]) best = i;
+    }
+    return best < 0 ? null : fromSample + best * WIN;
+  }
+
+  /**
+   * Cherche un VRAI silence (pause) dans une zone : trame la plus calme dont
+   * l'énergie reste sous un seuil absolu et très inférieur au niveau de parole
+   * du segment. Retourne un index absolu, ou null si la zone est parlée en continu.
+   */
+  _findRealSilence(fromSample, toSample) {
+    const zone = this.pending.subarray(fromSample, toSample);
+    if (zone.length < WIN * 2) return null;
+    const rms = frameRms(zone, WIN);
+    const whole = frameRms(this.pending.subarray(0, toSample), WIN);
+    let peak = 0;
+    for (let i = 0; i < whole.length; i++) peak = Math.max(peak, whole[i]);
+    if (peak <= 0) return null;
+    const thr = Math.max(0.0025, peak * 0.12);
+    let best = -1;
+    for (let i = 0; i < rms.length; i++) {
+      if (rms[i] <= thr && (best === -1 || rms[i] < rms[best])) best = i;
     }
     return best < 0 ? null : fromSample + best * WIN;
   }
@@ -93,27 +114,35 @@ export class AudioSegmenter {
 
   /**
    * Renvoie la prochaine fenêtre { pcm, startMs, endMs }, ou null s'il faut patienter.
-   * Coupes de préférence sur un silence pour limiter les coupures de mots.
+   *
+   * Whisper est entraîné sur des fenêtres de 30 s : lui envoyer des extraits de
+   * 2 à 5 s coupés en pleine phrase le fait halluciner (phrases inventées ou
+   * boucles répétitives). On accumule donc la parole jusqu'à `targetMaxMs`, puis :
+   *  - dès qu'un vrai silence est disponible, on coupe dedans (frontière propre) ;
+   *  - sinon on attend jusqu'à `hardMaxMs` (sous la limite des 30 s) et on coupe
+   *    au point le plus calme de la zone récente.
    */
   extract() {
     const pendingMs = this.pendingMs;
     if (pendingMs < this.minMs) return null;
 
+    const toSamples = (ms) => Math.floor((ms / 1000) * this.rate);
     let cutSample = null;
 
     if (pendingMs >= this.hardMaxMs) {
-      const from = Math.floor(((this.targetMaxMs - 3000) / 1000) * this.rate);
-      const best = this._pickSilentPoint(from, Math.floor((this.hardMaxMs / 1000) * this.rate));
-      cutSample = best ?? Math.floor((this.hardMaxMs / 1000) * this.rate);
+      // Trop long : coupe inévitable, au point le plus calme de la zone [12 s … hardMax].
+      const from = toSamples(Math.max(0, this.targetMaxMs - 3000));
+      const to = Math.min(this.pending.length, toSamples(this.hardMaxMs));
+      cutSample = this._pickQuietestPoint(from, to) ?? to;
     } else if (pendingMs >= this.targetMaxMs) {
-      cutSample = this.pending.length; // fenêtre pleine : coupe sèche
-    } else {
-      const from = Math.max(0, Math.floor((pendingMs - this.silenceWindowMs) / 1000) * this.rate);
-      const best = this._pickSilentPoint(from, this.pending.length);
-      if (best != null) cutSample = best; // beau silence : on scinde ici
-      // sinon : on attend un calme ou que la fenêtre se remplisse
+      // Assez de matière : on ne coupe que si l'on trouve une vraie pause.
+      const from = Math.max(0, this.pending.length - toSamples(this.silenceWindowMs));
+      cutSample = this._findRealSilence(from, this.pending.length);
+      // Pas de pause : on patiente encore un peu (jusqu'à hardMaxMs).
     }
-    if (cutSample == null || cutSample < Math.floor((1600 / 1000) * this.rate)) return null;
+    // En dessous de targetMaxMs on attend toujours : pas de découpe sur parole.
+
+    if (cutSample == null || cutSample < toSamples(1600)) return null;
     return this._sliceAndConsume(cutSample);
   }
 

@@ -59,7 +59,7 @@ export default function LiveTranscript() {
             {enginePending ? <Spinner size={14} /> : <span className="status-dot ok" />}
             <span className="small" style={{ fontWeight: 600 }}>
               {rec.engine.status === 'ready'
-                ? `Whisper local — ${modelInfo(settings?.transcription?.modelId || 'Xenova/whisper-tiny').label}`
+                ? `Whisper local — ${modelInfo(settings?.transcription?.modelId || 'Xenova/whisper-base').label}`
                 : engineLabelStatic(rec.engine, rec.audioOnly)}
             </span>
           </span>

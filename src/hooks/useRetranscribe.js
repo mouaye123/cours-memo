@@ -10,14 +10,12 @@ import { useSettings } from './useSettings.jsx';
 import { getCourseAudio } from '../database/audio.js';
 import { updateCourse } from '../database/courses.js';
 import { decodeAudioTo16k } from '../audio/decode.js';
-import { trimSilenceEdges } from '../audio/segmenter.js';
+import { AudioSegmenter, trimSilenceEdges } from '../audio/segmenter.js';
 import { RecognizerClient } from '../transcription/recognizer.js';
 import { transcribeAudioRemotely, isRemoteConfigured } from '../transcription/remoteEngine.js';
 import { isJunkWhisperText } from '../utils/text.js';
 import { uuid } from '../utils/id.js';
-import { MAX_RETRO_TX_DURATION_MS } from '../utils/constants.js';
-
-const CHUNK_MS = 60000;
+import { MAX_RETRO_TX_DURATION_MS, SEGMENTER } from '../utils/constants.js';
 
 export function useRetranscribe() {
   const { settings } = useSettings();
@@ -48,23 +46,34 @@ export function useRetranscribe() {
           language: course.language || settings.transcription.language,
         });
 
+        // Même découpage que la transcription en direct : fenêtres de 15 à 28 s
+        // coupées sur un vrai silence. Un appel > 30 s serait tronqué par Whisper.
+        const segmenter = new AudioSegmenter(SEGMENTER);
+        segmenter.push(pcm);
+        const windows = [];
+        let win;
+        while ((win = segmenter.extract())) windows.push(win);
+        const tail = segmenter.flush();
+        if (tail) windows.push(tail);
+
         const totalSamples = pcm.length;
-        const chunkSamples = (CHUNK_MS / 1000) * 16000;
         const segs = [];
-        for (let from = 0; from < totalSamples; from += chunkSamples) {
-          setProgress(Math.round((from / totalSamples) * 92));
-          const windowData = trimSilenceEdges(
-            new Float32Array(pcm.subarray(from, Math.min(totalSamples, from + chunkSamples))),
-            16000,
-          );
+        let doneSamples = 0;
+        for (const w of windows) {
+          setProgress(Math.round((doneSamples / totalSamples) * 92));
+          doneSamples += w.pcm.length;
+          const windowData = trimSilenceEdges(w.pcm, 16000);
           if (windowData.data.length < 16000 * 0.35) continue;
-          const res = await client.transcribe(windowData.data, {});
+          const res = await client.transcribe(windowData.data, {
+            startMs: w.startMs,
+            endMs: w.endMs,
+          });
           const text = res.text || '';
           if (!isJunkWhisperText(text)) {
             segs.push({
               id: uuid(),
-              startMs: Math.max(0, Math.round(from / 16 + (windowData.offsetMs || 0))),
-              endMs: Math.round((from + windowData.data.length) / 16),
+              startMs: Math.max(0, Math.round(w.startMs + (windowData.offsetMs || 0))),
+              endMs: Math.round(w.endMs),
               text,
             });
           }

@@ -83,7 +83,7 @@ export const DEFAULT_SETTINGS = {
   transcription: {
     mode: 'local', // 'local' | 'remote'
     language: 'fr', // le moteur local n'a pas de détection auto (voir LANGUAGES)
-    modelId: 'Xenova/whisper-tiny',
+    modelId: 'Xenova/whisper-base', // Tiny confond trop de termes en français
   },
   remote: {
     url: '',
@@ -139,10 +139,16 @@ export function recorderErrorToMessage(err) {
 /** Au-delà de cette durée, la transcription différée locale est refusée (mémoire). */
 export const MAX_RETRO_TX_DURATION_MS = 4 * 60 * 60 * 1000;
 
-/** Fenêtres d'extraction des segments de transcription (sources 16 kHz). */
+/**
+ * Fenêtres d'extraction des segments de transcription (sources 16 kHz).
+ * Whisper travaille sur des fenêtres de 30 s maximum : on accumule 15 à 28 s
+ * de parole avant d'envoyer un segment (des extraits de 2 à 5 s le font
+ * halluciner). `targetMaxMs` = âge minimal avant de couper sur un vrai silence ;
+ * `hardMaxMs` = limite absolue (marge sous les 30 s de Whisper).
+ */
 export const SEGMENTER = {
   minMs: 5000,
   targetMaxMs: 15000,
-  hardMaxMs: 22000,
+  hardMaxMs: 28000,
   silenceWindowMs: 2600,
 };

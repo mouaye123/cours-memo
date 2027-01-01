@@ -34,8 +34,36 @@ export function tidyTranscriptText(text) {
 const JUNK_RE =
   /^(merci[ .!]*|\.\.+|\[?musique\]?\.?|\[?applaudissements\]?\.?|\*?sous-?tit\w*\*?\.?|captions?\.?|subtitles?\.?|mouseleave|thank you\.?|there are)$/i;
 
-/** Terme bateau renvoyé par les modèles quand l'audio est seul (silence, bruit). */
+/**
+ * Détecte les boucles dégénérées de Whisper (« le 10, le 10, le 10… »,
+ * « de plus de plus de plus… ») : un même groupe de 1 à 5 mots répété au moins
+ * 4 fois d'affilée n'est jamais une transcription utile.
+ */
+function hasRunawayRepetition(text) {
+  const words = text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\p{L}\p{N}\s']/gu, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length < 12) return false;
+  for (let n = 1; n <= 5; n++) {
+    for (let i = 0; i + n * 4 <= words.length; i++) {
+      const gram = words.slice(i, i + n).join(' ');
+      let reps = 1;
+      for (let j = i + n; j + n <= words.length; j += n) {
+        if (words.slice(j, j + n).join(' ') === gram) reps++;
+        else break;
+      }
+      if (reps >= 4) return true;
+    }
+  }
+  return false;
+}
+
+/** Terme bateau ou boucle hallucinée renvoyé par les modèles (silence, bruit, extrait trop court). */
 export function isJunkWhisperText(text) {
   const t = tidyTranscriptText(text).toLowerCase();
-  return !t || JUNK_RE.test(t);
+  return !t || JUNK_RE.test(t) || hasRunawayRepetition(t);
 }

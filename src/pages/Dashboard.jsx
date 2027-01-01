@@ -163,7 +163,7 @@ export default function Dashboard() {
             Modèle
           </span>
           <span className="stat-value" style={{ fontSize: 16 }}>
-            {modelInfo(settings?.transcription?.modelId || 'Xenova/whisper-tiny').label}
+            {modelInfo(settings?.transcription?.modelId || 'Xenova/whisper-base').label}
           </span>
           <span className="stat-hint">Whisper local (WASM)</span>
         </div>

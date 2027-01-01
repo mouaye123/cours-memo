@@ -36,6 +36,11 @@ export function SettingsProvider({ children }) {
         if (value?.transcription?.language === 'auto') {
           value.transcription.language = 'fr';
         }
+        // Migration : Tiny (ancien défaut) confondait les termes médicaux ;
+        // on bascule les réglages existants encore sur Tiny vers Base.
+        if (value?.transcription?.modelId === 'Xenova/whisper-tiny') {
+          value.transcription.modelId = 'Xenova/whisper-base';
+        }
         setSettingsState(mergeDeep(DEFAULT_SETTINGS, value || {}));
       })
       .catch((e) => alive && setError(e));
