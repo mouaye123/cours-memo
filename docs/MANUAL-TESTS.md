@@ -77,12 +77,6 @@ Parler 1 à 2 minutes (ex. lecture d'un article à voix haute, avec des pauses).
 | Réglages → « Transcription distante » : URL (OpenAI/Groq/auto-hébergé), modèle, clé limitée | La clé reste dans l'IndexedDB de CE navigateur. Rien n'est envoyé tant que le consentement n'est pas activé. |
 | Ré-transcrire un audio via le distant | L'interface affiche l'adresse de service utilisée, avant l'envoi. |
 
-## 9. Facultatif — Supabase (comptes)
-
-| Action | Résultat attendu |
-|---|---|
-| Réglages/Compte : URL + clé anon du projet créé, SQL RLS de `docs/CONFIGURATION.md`, inscription | Compte réel créé, sans jamais uploader d'audio : seul le texte et les métadonnées partent vers le cloud, si l'option est activée. |
-
 ## Déjà vérifié automatiquement (navigateur piloté)
 
 - Écran du shell, les 8 pages, 404 « Page inconnue », aucune erreur de console.

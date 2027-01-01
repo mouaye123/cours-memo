@@ -1,10 +1,8 @@
-/** Tableau de bord : état global, accès rapide, derniers cours, reprise après crash. */
+/** Accueil : héros d'action, reprise de session, statistiques et derniers cours. */
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useRecorder } from '../hooks/useRecorder.jsx';
 import { useSettings } from '../hooks/useSettings.jsx';
-import { useOnline } from '../hooks/useOnline.js';
-import { useAuth } from '../sync/auth.jsx';
 import { useInstallTrigger } from '../hooks/useInstallPrompt.js';
 import { listCourses } from '../database/courses.js';
 import { getStorageReport } from '../services/storage.js';
@@ -18,8 +16,6 @@ import { modelInfo } from '../utils/constants.js';
 export default function Dashboard() {
   const rec = useRecorder();
   const { settings } = useSettings();
-  const online = useOnline();
-  const auth = useAuth();
   const { canInstall, isStandalone, promptInstall } = useInstallTrigger();
   const navigate = useNavigate();
 
@@ -45,30 +41,68 @@ export default function Dashboard() {
   useEffect(() => {
     if (rec.phase === 'idle') {
       // retour de session : on rafraîchit les compteurs
-      const t = setTimeout(load, 1200);
+      const t = setTimeout(load, 800);
       return () => clearTimeout(t);
     }
   }, [rec.phase]);
 
   const active = rec.phase !== 'idle';
+  const model = modelInfo(settings?.transcription?.modelId);
 
   return (
-    <div className="stack">
-      <div>
-        <h1 className="page-title">Bonjour 👋</h1>
-        <p className="page-sub">Concentrez-vous sur le cours — l'écriture se charge du reste.</p>
-      </div>
+    <div className="stack page-home">
+      {/* Héros */}
+      <section className="hero">
+        <div className="hero-copy">
+          <span className="hero-eyebrow">
+            <Icon name="sparkles" size={14} />
+            Votre carnet de cours intelligent
+          </span>
+          <h1>Écoutez le cours.<br />On écrit pour vous.</h1>
+          <p>
+            Enregistrez votre professeur, obtenez une transcription claire, corrigez-la et
+            exportez-la en PDF — directement sur votre téléphone.
+          </p>
+          <div className="hero-actions">
+            <Link to={active ? '/record' : '/record'} className="btn hero-primary">
+              <Icon name="mic" size={19} />
+              {active ? 'Revenir à la session' : 'Enregistrer un cours'}
+            </Link>
+            <Link to="/courses" className="btn hero-ghost">
+              <Icon name="book" size={18} />
+              Mes cours
+            </Link>
+          </div>
+          <span className="hero-note">
+            <Icon name="lock" size={13} /> Vos enregistrements restent privés, sur cet appareil.
+          </span>
+        </div>
+        <div className="hero-orbs" aria-hidden="true">
+          <span className="orb orb-a" />
+          <span className="orb orb-b" />
+          <span className="orb orb-c" />
+        </div>
+      </section>
 
       {/* Session en cours ? */}
       {active && (
-        <div className="card" style={{ borderColor: 'var(--c-rec)' }}>
-          <div className="row between">
-            <div>
-              <h2>Session en cours</h2>
-              <p className="small muted" style={{ marginTop: 2 }}>
-                {rec.course?.title} · {formatDuration(rec.clockMs)} ·{' '}
-                {rec.phase === 'paused' ? 'en pause' : rec.phase === 'finalizing' ? 'finalisation…' : 'enregistrement'}
-              </p>
+        <div className="card session-card">
+          <div className="row between wrap">
+            <div className="row">
+              <span className="icon-tile rec">
+                <Icon name="mic" size={20} />
+              </span>
+              <div>
+                <h2>Session en cours</h2>
+                <p className="small muted">
+                  {rec.course?.title} · {formatDuration(rec.clockMs)} ·{' '}
+                  {rec.phase === 'paused'
+                    ? 'en pause'
+                    : rec.phase === 'finalizing'
+                      ? 'finalisation…'
+                      : 'enregistrement'}
+                </p>
+              </div>
             </div>
             <button className="btn primary" onClick={() => navigate('/record')}>
               Reprendre
@@ -79,12 +113,19 @@ export default function Dashboard() {
 
       {/* Interruption récupérable */}
       {rec.interrupted && !active && (
-        <div className="card" style={{ borderColor: 'var(--c-warn)' }}>
-          <h2>Enregistrement interrompu</h2>
-          <p className="small muted" style={{ margin: '4px 0 12px' }}>
-            La session « {rec.interrupted.title} » s'est arrêtée brutalement. Les segments audio
-            capturés sont conservés : vous pouvez les reconstituer.
-          </p>
+        <div className="card warn-card">
+          <div className="row">
+            <span className="icon-tile warn">
+              <Icon name="warn" size={20} />
+            </span>
+            <div>
+              <h2>Enregistrement interrompu</h2>
+              <p className="small muted">
+                La session « {rec.interrupted.title} » s'est arrêtée brutalement. Les segments
+                audio capturés sont conservés : vous pouvez la reconstituer.
+              </p>
+            </div>
+          </div>
           <div className="row wrap">
             <button
               className="btn primary"
@@ -119,100 +160,44 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Démarrage */}
-      {!active && (
-        <button
-          className="btn rec-start primary"
-          onClick={() => navigate('/record')}
-          style={{ width: '100%' }}
-        >
-          <Icon name="mic" size={22} />
-          Enregistrer un cours
-        </button>
-      )}
-
       {/* Statistiques */}
-      <div className="stat-grid">
+      <div className="quick-grid">
         <div className="stat">
-          <span className="stat-label">
-            <Icon name="book" size={15} />
-            Cours
-          </span>
-          <span className="stat-value">{report ? report.courseCount : '…'}</span>
-          <span className="stat-hint">enregistrés ici</span>
-        </div>
-        <div className="stat">
-          <span className="stat-label">
-            <Icon name="db" size={15} />
-            Stockage
-          </span>
-          <span className="stat-value">{report ? formatBytes(report.audioBytes) : '…'}</span>
-          <span className="stat-hint">audio conservé</span>
-        </div>
-        <div className="stat">
-          <span className="stat-label">
-            <Icon name={online ? 'wifi' : 'wifiOff'} size={15} />
-            Connexion
-          </span>
-          <span className="stat-value">{online ? 'En ligne' : 'Hors ligne'}</span>
-          <span className="stat-hint">état réseau du navigateur</span>
-        </div>
-        <div className="stat">
-          <span className="stat-label">
-            <Icon name="cog" size={15} />
-            Modèle
-          </span>
-          <span className="stat-value" style={{ fontSize: 16 }}>
-            {modelInfo(settings?.transcription?.modelId || 'Xenova/whisper-base').label}
-          </span>
-          <span className="stat-hint">Whisper local (WASM)</span>
-        </div>
-      </div>
-
-      {/* Synchronisation / compte */}
-      <div className="card flat">
-        <div className="row between">
-          <div className="row" style={{ gap: 10 }}>
-            <span className={`status-dot ${auth.status === 'signed-in' ? 'ok' : 'off'}`} />
-            <div>
-              <div className="small" style={{ fontWeight: 650 }}>
-                {auth.status === 'signed-in'
-                  ? 'Compte connecté'
-                  : auth.configured
-                    ? 'Compte configuré'
-                    : 'Mode local uniquement'}
-              </div>
-              <div className="tiny">
-                {auth.status === 'signed-in'
-                  ? 'Synchronisation des cours : bientôt disponible (aucun envoi automatique).'
-                  : 'Vos cours restent sur cet appareil. Un compte est facultatif.'}
-              </div>
-            </div>
+          <span className="stat-icon purple"><Icon name="book" size={18} /></span>
+          <div>
+            <span className="stat-value">{report ? report.courseCount : '…'}</span>
+            <span className="stat-label">cours enregistrés</span>
           </div>
-          {!auth.configured && (
-            <Link to="/account" className="btn ghost">
-              Créer un compte
-            </Link>
-          )}
+        </div>
+        <div className="stat">
+          <span className="stat-icon teal"><Icon name="db" size={18} /></span>
+          <div>
+            <span className="stat-value">{report ? formatBytes(report.audioBytes) : '…'}</span>
+            <span className="stat-label">d'audio conservé</span>
+          </div>
+        </div>
+        <div className="stat">
+          <span className="stat-icon amber"><Icon name="cog" size={18} /></span>
+          <div>
+            <span className="stat-value stat-value-sm">{model.label}</span>
+            <span className="stat-label">transcription locale</span>
+          </div>
         </div>
       </div>
 
       {/* Installation PWA */}
       {canInstall && (
-        <div className="card flat">
-          <div className="row between">
-            <div className="row" style={{ gap: 10 }}>
-              <Icon name="phone" size={20} />
-              <div>
-                <div className="small" style={{ fontWeight: 650 }}>Installer l'application</div>
-                <div className="tiny">Accès direct, même hors ligne.</div>
-              </div>
+        <div className="card install-card">
+          <div className="row">
+            <span className="icon-tile"><Icon name="phone" size={20} /></span>
+            <div className="grow">
+              <div className="small strong">Installer CoursMemo sur votre téléphone</div>
+              <div className="tiny">Accès depuis l'écran d'accueil, utilisable même hors ligne.</div>
             </div>
             <button
               className="btn primary"
               onClick={async () => {
-                const outcome = await promptInstall();
-                if (outcome === 'accepted') return;
+                await promptInstall();
               }}
             >
               Installer
@@ -221,37 +206,45 @@ export default function Dashboard() {
         </div>
       )}
       {!isStandalone && !canInstall && (
-        <p className="note" style={{ fontSize: 12.5 }}>
+        <p className="note subtle-note">
           <Icon name="info" size={16} />
-          Astuce : dans Chrome Android, ouvrez le menu → « Installer l'application » pour garder
-          CoursMemo sur votre écran d'accueil (fonctionne hors ligne ensuite).
+          Astuce : dans Chrome Android, menu → « Installer l'application » pour garder CoursMemo
+          sur votre écran d'accueil.
         </p>
       )}
 
       {/* Derniers cours */}
-      <div>
-        <div className="row between">
-          <h2 style={{ margin: '18px 0 10px' }}>Derniers cours</h2>
-          <Link to="/courses" className="btn subtle" style={{ minHeight: 34 }}>
+      <section>
+        <div className="section-head">
+          <h2>Derniers cours</h2>
+          <Link to="/courses" className="btn subtle small-btn">
             Tout voir <Icon name="chevronRight" size={15} />
           </Link>
         </div>
         {recent === null ? (
-          <div className="row" style={{ gap: 8, padding: '12px 2px', color: 'var(--text-2)' }}>
+          <div className="loading-row">
             <Spinner size={15} /> Chargement…
           </div>
         ) : recent.length === 0 ? (
-          <EmptyState icon="book" title="Aucun cours pour l'instant">
-            Votre premier enregistrement apparaîtra ici.
+          <EmptyState
+            icon="book"
+            title="Aucun cours pour l'instant"
+            action={
+              <Link to="/record" className="btn primary">
+                <Icon name="mic" size={17} /> Commencer un enregistrement
+              </Link>
+            }
+          >
+            Votre premier cours transcrit apparaîtra ici.
           </EmptyState>
         ) : (
-          <div className="stack tight">
+          <div className="course-list">
             {recent.map((c) => (
               <CourseCard key={c.id} course={c} />
             ))}
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

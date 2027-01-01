@@ -1,41 +1,32 @@
 /**
- * Coquille applicative : en-tête (mobile), barre latérale (desktop),
- * navigation basse (mobile), bandeau d'enregistrement actif.
+ * Coquille applicative : barre latérale (desktop), en-tête et navigation
+ * basse (mobile), bandeau de session d'enregistrement active.
  */
 import { NavLink, useLocation, useNavigate, Outlet } from 'react-router-dom';
-import { useMemo } from 'react';
 import { Icon } from './Icon.jsx';
 import { useOnline } from '../hooks/useOnline.js';
 import { useRecorder } from '../hooks/useRecorder.jsx';
-import { useAuth } from '../sync/auth.jsx';
 import { formatClock } from '../utils/format.js';
 import { APP } from '../utils/constants.js';
 
 const NAV_ITEMS = [
-  { to: '/', icon: 'home', label: 'Accueil' },
+  { to: '/', icon: 'home', label: 'Accueil', end: true },
+  { to: '/courses', icon: 'book', label: 'Mes cours', match: ['/courses', '/course'] },
   { to: '/record', icon: 'mic', label: 'Enregistrer', rec: true },
-  { to: '/courses', icon: 'book', label: 'Mes cours' },
   { to: '/translate', icon: 'translate', label: 'Traduction' },
   { to: '/settings', icon: 'cog', label: 'Réglages' },
 ];
 
-const TITLES = {
-  '/': 'Accueil',
-  '/record': 'Enregistrement',
-  '/live': 'Transcription en direct',
-  '/courses': 'Mes cours',
-  '/translate': 'Traduction',
-  '/settings': 'Paramètres',
-  '/account': 'Compte',
-};
-
-function Brand() {
+function Brand({ compact = false }) {
   return (
-    <span className="brand">
+    <span className={`brand ${compact ? 'compact' : ''}`}>
       <span className="logo">
-        <Icon name="mic" size={16} />
+        <Icon name="mic" size={17} />
       </span>
-      {APP.name}
+      <span className="brand-text">
+        {APP.name}
+        {!compact && <small>Transcription de cours</small>}
+      </span>
     </span>
   );
 }
@@ -54,10 +45,10 @@ function SessionBanner() {
       <div className="grow">
         <div className="s-title">{rec.course?.title || 'Cours en cours'}</div>
         <div className="s-time">
-          {formatClock(rec.clockMs)} · {paused ? 'en pause' : 'enregistrement…'}
+          {formatClock(rec.clockMs)} · {paused ? 'en pause' : 'enregistrement'}
         </div>
       </div>
-      <button className="btn ghost" style={{ color: '#e4e4e7' }} onClick={() => navigate('/record')}>
+      <button className="btn banner-ghost" onClick={() => navigate('/record')}>
         Ouvrir
       </button>
       <button
@@ -67,7 +58,7 @@ function SessionBanner() {
           if (course) navigate(`/course/${course.id}`);
         }}
       >
-        <Icon name="stop" size={16} />
+        <Icon name="stop" size={15} />
         Terminer
       </button>
     </div>
@@ -76,20 +67,15 @@ function SessionBanner() {
 
 function StatusBits() {
   const online = useOnline();
-  const { status, configured } = useAuth();
-  let sync = 'Local uniquement';
-  if (configured) {
-    sync = status === 'signed-in' ? 'Compte connecté' : 'Compte configuré — hors connexion locale';
-  }
   return (
-    <div className="side-footer" aria-hidden="false">
-      <span className="row" style={{ gap: 8, fontSize: 12 }}>
+    <div className="side-footer">
+      <span className="side-status">
         <span className={`status-dot ${online ? 'ok' : 'off'}`} />
         {online ? 'En ligne' : 'Hors ligne'}
       </span>
-      <span className="chip">
-        <Icon name="db" size={13} />
-        {sync}
+      <span className="side-privacy">
+        <Icon name="lock" size={13} />
+        100 % local, rien n'est envoyé
       </span>
     </div>
   );
@@ -98,85 +84,72 @@ function StatusBits() {
 export function Shell() {
   const location = useLocation();
   const rec = useRecorder();
+  const activeSession = ['recording', 'paused'].includes(rec.phase);
   const isRecording = rec.phase === 'recording';
-  const activeSession = ['recording', 'paused', 'preparing'].includes(rec.phase);
 
-  const title = useMemo(() => {
-    if (location.pathname.startsWith('/course/')) return 'Cours';
-    return TITLES[location.pathname] || 'CoursMemo';
-  }, [location.pathname]);
-
-  const navList = NAV_ITEMS;
+  const isActive = (item) => {
+    if (item.end) return location.pathname === '/';
+    if (item.match) return item.match.some((p) => location.pathname.startsWith(p));
+    return location.pathname === item.to || location.pathname.startsWith(`${item.to}/`);
+  };
 
   return (
     <div className="app-shell sidebar-layout">
       {/* Barre latérale — desktop */}
       <aside className="sidebar">
         <Brand />
-        <nav>
-          {navList.map((item) => (
+        <nav className="side-nav">
+          {NAV_ITEMS.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
-              end={item.to === '/'}
-              className={`nav-item ${item.rec && activeSession ? 'rec-cta' : ''}`}
+              end={item.end}
+              className={`nav-item ${item.rec ? 'rec-cta' : ''} ${isActive(item) ? 'active' : ''}`}
             >
               <Icon name={item.icon} />
               {item.label}
+              {item.rec && <span className="nav-fab-dot" />}
             </NavLink>
           ))}
         </nav>
-        <NavLink to="/account" className="nav-item">
-          <Icon name="user" />
-          Compte
-        </NavLink>
         <StatusBits />
       </aside>
 
-      <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+      <div className="app-column">
         <header className="app-header">
-          <Brand />
-          <span className="header-title" style={{ color: 'var(--text-2)', fontSize: 13 }}>
-            {title}
-          </span>
+          <Brand compact />
           <div className="header-actions">
             {activeSession && (
-              <span className="chip accent" title="Session en cours">
-                <Icon name="mic" size={13} />
+              <NavLink to="/record" className="chip accent live-chip" title="Session en cours">
+                <span className={`status-dot ${isRecording ? 'rec' : 'warn'}`} />
                 {formatClock(rec.clockMs)}
-              </span>
+              </NavLink>
             )}
-            <NavLink to="/account" className="btn ghost icon-only" aria-label="Compte">
-              <Icon name="user" size={18} />
-            </NavLink>
           </div>
         </header>
 
-        <main className="app-main">{<Outlet />}</main>
+        <main className="app-main">
+          <Outlet />
+        </main>
 
-        <footer className="footer-app">
-          {APP.name} v{APP.version} — vos données restent sur cet appareil.
-        </footer>
-
-        {/* Navigation basse — mobile */}
-        <nav className="bottom-nav">
-          {navList.map((item) =>
+        <nav className="bottom-nav" aria-label="Navigation principale">
+          {NAV_ITEMS.map((item) =>
             item.rec ? (
               <NavLink
                 key={item.to}
                 to={item.to}
-                className={`nav-item rec-cta ${activeSession ? 'recording' : ''}`}
+                className={`nav-item rec-cta ${activeSession ? 'recording' : ''} ${isActive(item) ? 'active' : ''}`}
                 aria-label={item.label}
                 title={activeSession ? 'Session en cours' : 'Enregistrer un cours'}
               >
-                <Icon name={activeSession && isRecording ? 'stop' : item.icon} size={24} />
+                <Icon name={item.icon} size={26} />
               </NavLink>
             ) : (
               <NavLink
                 key={item.to}
                 to={item.to}
-                end={item.to === '/'}
-                className="nav-item"
+                end={item.end}
+                className={`nav-item ${isActive(item) ? 'active' : ''}`}
               >
                 <Icon name={item.icon} size={22} />
                 {item.label}
@@ -184,6 +157,10 @@ export function Shell() {
             ),
           )}
         </nav>
+
+        <footer className="footer-app">
+          {APP.name} · vos cours restent sur cet appareil.
+        </footer>
       </div>
 
       <SessionBanner />

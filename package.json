@@ -16,7 +16,6 @@
   },
   "dependencies": {
     "@huggingface/transformers": "^3.7.5",
-    "@supabase/supabase-js": "^2.76.0",
     "idb": "^8.0.3",
     "jspdf": "^3.0.3",
     "react": "^19.1.1",

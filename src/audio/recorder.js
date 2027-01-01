@@ -54,9 +54,15 @@ export class RecorderController {
 
   /** Démarre le graphe audio + MediaRecorder. */
   async start() {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)({
-      sampleRate: REQUIRED_SAMPLE_RATE,
-    });
+    const Ctor = window.AudioContext || window.webkitAudioContext;
+    let ctx;
+    try {
+      // Certains téléphones refusent une fréquence imposée (16 kHz) :
+      // on retombe alors sur la fréquence native, sous-échantillonnée ensuite.
+      ctx = new Ctor({ sampleRate: REQUIRED_SAMPLE_RATE });
+    } catch {
+      ctx = new Ctor();
+    }
     this._ctx = ctx;
     await ctx.resume().catch(() => {});
 
@@ -94,7 +100,13 @@ export class RecorderController {
       this._recorder = null;
     } else {
       const options = mime ? { mimeType: mime, audioBitsPerSecond: 64000 } : undefined;
-      const recorder = new MediaRecorder(this._stream, options);
+      let recorder;
+      try {
+        recorder = new MediaRecorder(this._stream, options);
+      } catch {
+        // Type annoncé mais refusé à la construction : on laisse le navigateur choisir.
+        recorder = new MediaRecorder(this._stream);
+      }
       recorder.ondataavailable = (e) => {
         if (e.data && e.data.size > 0) this.onChunk?.({ blob: e.data });
       };

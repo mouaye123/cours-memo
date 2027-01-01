@@ -1,6 +1,5 @@
-/** Paramètres : apparence, moteur local, service distant, données, compte. */
+/** Paramètres : apparence, moteur local, service distant, traduction, données. */
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useSettings } from '../hooks/useSettings.jsx';
 import { useToast } from '../hooks/useToast.jsx';
 import { useOnline } from '../hooks/useOnline.js';
@@ -253,42 +252,6 @@ export default function Settings() {
             style={{ maxWidth: 340 }}
           />
         </Field>
-      </section>
-
-      {/* Compte / sync */}
-      <section className="card stack">
-        <h2>
-          <Icon name="user" size={17} /> Compte & synchronisation
-        </h2>
-        <p className="tiny">
-          La synchronisation des cours n'existe pas encore — le mode actuel est strictement local.
-          Configurer Supabase dès maintenant prépare les versions suivantes.
-        </p>
-        <Field label="URL projet Supabase" hint="https://xxxx.supabase.co">
-          <input
-            className="input"
-            value={t.sync.url}
-            placeholder="https://xxxx.supabase.co"
-            onChange={(e) => setSettings({ sync: { ...t.sync, url: e.target.value.trim() } })}
-          />
-        </Field>
-        <Field
-          label="Clé anon"
-          hint="Clé publique conçue pour le frontal — les règles RLS du projet protègent les données réelles. Ne mettez jamais la clé service_role."
-        >
-          <input
-            className="input"
-            type="password"
-            autoComplete="off"
-            value={t.sync.anchor}
-            onChange={(e) => setSettings({ sync: { ...t.sync, anchor: e.target.value.trim() } })}
-            style={{ maxWidth: 420 }}
-          />
-        </Field>
-        <Link to="/account" className="btn ghost" style={{ alignSelf: 'flex-start' }}>
-          <Icon name="user" size={16} />
-          Ouvrir la page Compte
-        </Link>
       </section>
 
       {/* Données */}

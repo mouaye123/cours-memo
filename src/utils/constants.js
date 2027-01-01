@@ -95,10 +95,6 @@ export const DEFAULT_SETTINGS = {
     url: '',
     key: '',
   },
-  sync: {
-    url: '',
-    anchor: '', // clé "anon" Supabase (publique par conception, protégée par RLS)
-  },
 };
 
 /** Messages d'erreur du microphone, rédigés pour un étudiant. */

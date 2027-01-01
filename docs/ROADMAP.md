@@ -13,15 +13,12 @@
   prompt d'installation réel.
 - Réglages : modèle local (téléchargement/vérification avec progression), langue,
   thème, statistiques de stockage, purge totale, persistance renforcée.
-- Comptes Supabase (inscription/connexion réelles si projet configuré).
 - Traduction via instance LibreTranslate-compatible configurée explicitement.
 
-## v0.2 — Synchronisation opt-in (Supabase)
+## v0.2 — Export / import local
 
-- Table `courses` + RLS (SQL fourni dans docs/CONFIGURATION.md), bucket privé des audios.
-- Choix explicite « Synchroniser mes cours » (off par défaut), indicateur d'état.
-- Conflits : dernier modifié gagne, résolution manuelle optionnelle.
-- Export/import local (JSON chiffré ou téléchargé manuellement) indépendant du cloud.
+- Export/import local (JSON ou archive téléchargée manuellement), sans compte ni cloud.
+- Restauration d'une sauvegarde sur un autre appareil.
 
 ## v0.3 — Traduction locale
 

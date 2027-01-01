@@ -49,14 +49,13 @@ src/
   transcription/  worker WASM Whisper (transformers.js), client Recognizer,
                   moteur distant OpenAI-compatible
   translation/    adaptateur LibreTranslate-compatible (désactivé si non configuré)
-  sync/           Supabase : comptes (synchronisation des cours : ROADMAP)
   database/       IndexedDB (idb) : cours, segments audio, audio finalisé, réglages
   services/       PDF (jsPDF), quota de stockage
   hooks/          Session d'enregistrement transversale, réglages, toasts, en ligne,
                   installation PWA, retranscription différée
   components/     Shell (nav mobile/desktop), modales, transcription éditable, lecteur…
   pages/          Accueil, Enregistrement, Transcription en direct, Mes cours,
-                  Détail cours, Traduction, Paramètres, Compte
+                  Détail cours, Traduction, Paramètres
   utils/          formatage (fr), constantes, nettoyage texte
 ```
 
@@ -97,11 +96,8 @@ pas les en-têtes COOP/COEP, la transcription y tourne donc en **mono-thread WAS
 
 ## Configuration (facultative)
 
-Voir `docs/CONFIGURATION.md` : transcription distante (OpenAI/Groq/perso),
-LibreTranslate, Supabase (comptes) politiques RLS.
-
-Pour Supabase, les fichiers SQL prêts à exécuter sont dans **`supabase/`**
-(`README.md` du dossier : ordre d'exécution et vérifications).
+Voir `docs/CONFIGURATION.md` : transcription distante (OpenAI/Groq/perso) et
+traduction LibreTranslate. Aucun compte n'est requis : l'application est 100 % locale.
 
 ## Tests manuels
 
@@ -110,7 +106,7 @@ installée et le mode hors ligne (ce qu'un agent ne peut pas automatiser).
 
 ## Feuille de route
 
-`docs/ROADMAP.md` — v0.2 synchronisation Supabase opt-in, v0.3 traduction locale,
+`docs/ROADMAP.md` — v0.2 export/import local, v0.3 traduction locale,
 v0.4 résumés IA.
 
 ## Enregistrement responsable

@@ -15,7 +15,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { RecorderController, pickRecorderMime } from '../audio/recorder.js';
+import { RecorderController } from '../audio/recorder.js';
 import { AudioSegmenter, trimSilenceEdges } from '../audio/segmenter.js';
 import { RecognizerClient } from '../transcription/recognizer.js';
 import { addAudioChunk, listAudioChunks, mergeChunkBlobs, finalizeCourseAudio, deleteCourseAudio } from '../database/audio.js';
@@ -94,9 +94,12 @@ export function RecorderProvider({ children }) {
         const rec = recRef.current;
         const win = queueRef.current[0];
         if (!rec || !rec.ready) {
-          // Pas encore prêt : on limite la file pour ne pas saturer la mémoire.
+          // Modèle encore en cours de préparation (téléchargement/chargement) :
+          // on garde les fenêtres en attente, avec un plafond mémoire (~4 min).
+          // Au-delà, les plus anciennes sont abandonnées pour la transcription
+          // en direct — l'audio complet reste disponible pour une retranscription.
           const total = queueRef.current.reduce((n, w) => n + w.pcm.length, 0);
-          if (total > 16000 * 90) {
+          if (total > 16000 * 240) {
             queueRef.current.shift();
             setUncapturedWarn(true);
           }
@@ -175,12 +178,6 @@ export function RecorderProvider({ children }) {
       }
       setPrep({ mic: 'ok', model: 'busy' });
 
-      try {
-        if (!pickRecorderMime() && typeof MediaRecorder !== 'undefined') {
-          // MediaRecorder présent mais aucun conteneur annoncé (incompatible)
-        }
-      } catch { /* no-op */ }
-
       const courseLanguage = cfg.transcription.language;
       let courseRec;
       try {
@@ -222,7 +219,7 @@ export function RecorderProvider({ children }) {
         levelRef.current = v;
       };
 
-      // Moteur : initialisation éventuelle (téléchargement au 1er lancement)
+      // Moteur de transcription (préparé en arrière-plan, voir plus bas)
       const rec = new RecognizerClient();
       recRef.current = rec;
       const applyStatus = () => setEngine({ status: rec.status, detail: rec.statusDetail });
@@ -230,31 +227,27 @@ export function RecorderProvider({ children }) {
       unsubRef.current = unsub;
       applyStatus();
 
-      let engineFailed = false;
-      try {
-        await rec.init({
-          modelId: cfg.transcription.modelId,
-          language: cfg.transcription.language,
-        });
-        setPrep((p) => ({ ...p, model: rec.ready ? 'ok' : 'idle' }));
-      } catch (e) {
-        console.error('Init modèle impossible', e);
-        engineFailed = true;
-        setAudioOnly(true);
-        setPrep((p) => ({ ...p, model: `error:${e.message}` }));
-      }
-
+      // IMPORTANT : on démarre la capture audio AVANT de charger le modèle.
+      // Le téléchargement/chargement de Whisper peut prendre plusieurs minutes
+      // (surtout au premier lancement) : l'audio est capturé et sauvegardé
+      // immédiatement, la transcription rattrape ensuite son retard.
       try {
         await ctl.start();
       } catch (err) {
         setSessionError(recorderErrorToMessage(err));
+        unsubRef.current?.();
+        unsubRef.current = null;
+        recRef.current = null;
+        rec.close().catch(() => {});
         // Nettoyage de la session à moitié créée
         await ctl.stop().catch(() => {});
-        await deleteCourseCascade(courseRef.current.id).catch(() => {});
+        await deleteCourseCascade(courseRec.id).catch(() => {});
         courseRef.current = null;
         setCourse(null);
+        setSegments([]);
         clearIntervalIf(timerRef);
         clearIntervalIf(clockTimerRef);
+        setPrep({ mic: 'idle', model: 'idle' });
         setPhase('idle');
         return { ok: false, error: recorderErrorToMessage(err) };
       }
@@ -271,27 +264,41 @@ export function RecorderProvider({ children }) {
         }
       }, 1100);
 
+      // Horloge = temps réellement capturé (hors pauses), pas le temps transcrit.
       clearIntervalIf(clockTimerRef);
       clockTimerRef.current = setInterval(() => {
         const ctl2 = ctlRef.current;
-        if (ctl2 && (phase === 'recording' || phase === 'paused')) {
-          setClockMs(ctl2.capturedMs);
-        } else {
-          setClockMs(segRef.current?.consumedMs ?? 0);
-        }
+        if (ctl2) setClockMs(ctl2.capturedMs);
       }, 500);
-      // Premier rendu immédiat
       setClockMs(ctl.capturedMs);
 
+      // La session passe immédiatement en mode "enregistrement".
       setPhase('recording');
-      if (engineFailed) {
-        setSessionError(
-          "Modèle non disponible (téléchargement impossible). L'enregistrement audio continue seul — vous pourrez relancer la transcription plus tard depuis la fiche du cours.",
-        );
-      }
+
+      // Préparation du modèle en arrière-plan : n'empêche jamais l'audio d'être sauvé.
+      rec
+        .init({
+          modelId: cfg.transcription.modelId,
+          language: cfg.transcription.language,
+        })
+        .then(() => {
+          if (recRef.current !== rec) return;
+          setPrep((p) => ({ ...p, model: rec.ready ? 'ok' : 'idle' }));
+          drainQueue(); // traite les fenêtres accumulées pendant le chargement
+        })
+        .catch((e) => {
+          if (recRef.current !== rec) return;
+          console.error('Init modèle impossible', e);
+          setAudioOnly(true);
+          setPrep((p) => ({ ...p, model: `error:${e.message}` }));
+          setSessionError(
+            "Modèle de transcription indisponible (téléchargement impossible). L'enregistrement audio continue : vous pourrez relancer la transcription plus tard depuis la fiche du cours.",
+          );
+        });
+
       return { ok: true, course: courseRec };
     },
-    [phase, settings, enqueueWindow],
+    [phase, settings, enqueueWindow, drainQueue],
   );
 
   const pause = useCallback(() => {
