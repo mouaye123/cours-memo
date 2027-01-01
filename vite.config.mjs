@@ -75,20 +75,15 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: `${basePath}index.html`,
         navigateFallbackDenylist: [/^\/api\//],
+        // Pas de cache Workbox pour les poids Whisper (Hugging Face) :
+        // transformers.js met déjà les modèles en cache via la Cache API
+        // ('transformers-cache'). Intercepter ces gros fichiers (~80 Mo) par le
+        // SW créait un double stockage et des échecs « Failed to fetch » en fin
+        // de téléchargement quand le SW était suspendu.
         runtimeCaching: [
           {
-            // Poids des modèles Whisper servis par Hugging Face
-            // (indispensable pour la transcription locale hors ligne).
-            urlPattern: /^https:\/\/huggingface\.co\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'hf-tools',
-              expiration: { maxEntries: 64, maxAgeSeconds: 60 * 60 * 24 * 365 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          {
-            // Binaires WebAssembly d'ONNX Runtime.
+            // Binaires WebAssembly d'ONNX Runtime (CDN jsDelivr), petits et
+            // rarement modifiés : le cache Workbox aide au hors-ligne.
             urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/.*/i,
             handler: 'CacheFirst',
             options: {

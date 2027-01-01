@@ -24,11 +24,17 @@ export const LANGUAGE_CODES = {
   tr: 'turkish',
 };
 
-export async function createWhisperEngine({ modelId, language, onStatus }) {
-  // WebAssembly multithread si le contexte est isolé (voir vite.config : COOP/COEP)
+export async function createWhisperEngine({ modelId, language, singleThread = false, onStatus }) {
+  // WebAssembly multithread si le contexte est isolé (voir vite.config : COOP/COEP).
+  // Certains appareils/navigateurs (pthread WASM, mémoire limitée) plantent en
+  // multi-thread : l'appelant peut imposer singleThread=true (repli automatique).
   try {
     const isolated = typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated;
-    env.backends.onnx.wasm.numThreads = isolated ? Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) - 1)) : 1;
+    const threads =
+      !singleThread && isolated
+        ? Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) - 1))
+        : 1;
+    env.backends.onnx.wasm.numThreads = threads;
   } catch {
     env.backends.onnx.wasm.numThreads = 1;
   }

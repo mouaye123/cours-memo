@@ -12,6 +12,10 @@ export class RecognizerClient {
     this._pending = new Map();
     this._initPromise = null;
     this._initParams = null;
+    this._initResolve = null;
+    this._initReject = null;
+    this._forceSingleThread = false;
+    this._workerCrashed = false;
     this._listeners = new Set();
   }
 
@@ -20,10 +24,23 @@ export class RecognizerClient {
     this.worker = new Worker(new URL('./engine.worker.js', import.meta.url), { type: 'module' });
     this.worker.addEventListener('message', (e) => this._onMessage(e.data));
     this.worker.addEventListener('error', (e) => {
-      const message = e?.message || 'Le worker de transcription a crashé.';
+      // Un crash worker (WASM, mémoire, pthread…) arrive comme un événement
+      // 'error' SANS message métier : on journalise tout pour le diagnostic.
+      const message =
+        e?.message || e?.error?.message || 'Le worker de transcription a crashé.';
+      this._workerCrashed = true;
+      console.error('[Recognizer] crash du worker de transcription :', e?.error || message, e);
       this.status = 'error';
       this.statusDetail = message;
       this._failAll(new Error(message));
+      // Débloque aussi l'initialisation en cours (la promesse init n'est pas
+      // dans _pending) afin que la stratégie de repli puisse s'appliquer.
+      if (this._initReject) {
+        const reject = this._initReject;
+        this._initResolve = null;
+        this._initReject = null;
+        reject(new Error(message));
+      }
       this._notify();
     });
     return this.worker;
@@ -82,6 +99,10 @@ export class RecognizerClient {
   /**
    * Initialise le moteur (télécharge le modèle au premier appel).
    * Si la configuration a changé (autre modèle/langue), le worker est recréé.
+   *
+   * Repli automatique : si le mode multi-thread WASM (contexte isolé) fait
+   * crasher le worker sur cet appareil, on retente une fois en mono-thread,
+   * configuration la plus compatible.
    */
   async init({ modelId, language } = {}) {
     const params = { modelId, language };
@@ -94,21 +115,47 @@ export class RecognizerClient {
       return this._initPromise;
     }
 
+    try {
+      return await this._initOnce(params, this._forceSingleThread);
+    } catch (err) {
+      const looksEnvironmental =
+        this._workerCrashed ||
+        /thread|pthread|sharedarray|webassembly|wasm|memory|out of memory|runtimeerror|unreachable|crash/i.test(
+          String(err?.message || err),
+        );
+      if (!this._forceSingleThread && looksEnvironmental) {
+        console.warn('[Recognizer] nouvel essai en mono-thread après échec :', err?.message || err);
+        this._forceSingleThread = true;
+        this._workerCrashed = false;
+        await this.close().catch(() => {});
+        return await this._initOnce(params, true);
+      }
+      throw err;
+    }
+  }
+
+  _initOnce({ modelId, language }, singleThread) {
     this.status = 'starting';
     this.statusDetail = null;
     this._notify();
 
     this._initPromise = new Promise((resolve, reject) => {
+      this._initResolve = resolve;
+      this._initReject = reject;
       const w = this._spawn();
       const handler = (e) => {
         if (e.data.type === 'ready') {
           w.removeEventListener('message', handler);
+          this._initResolve = null;
+          this._initReject = null;
           this.status = 'ready';
           this.statusDetail = null;
           this._notify();
           resolve(this);
         } else if (e.data.type === 'error' && e.data.reqId == null) {
           w.removeEventListener('message', handler);
+          this._initResolve = null;
+          this._initReject = null;
           this.status = 'error';
           this.statusDetail = e.data.message;
           this._notify();
@@ -116,9 +163,9 @@ export class RecognizerClient {
         }
       };
       w.addEventListener('message', handler);
-      w.postMessage({ type: 'init', modelId, language });
+      w.postMessage({ type: 'init', modelId, language, singleThread: Boolean(singleThread) });
     });
-    this._initParams = params;
+    this._initParams = { modelId, language };
 
     this._initPromise.catch(() => {
       // On autorise une nouvelle tentative : le worker est détruit, le cache reste.
@@ -169,6 +216,8 @@ export class RecognizerClient {
     this.worker = null;
     this._initPromise = null;
     this._initParams = null;
+    this._initResolve = null;
+    this._initReject = null;
     this.status = 'idle';
     this.statusDetail = null;
     this._failAll(new Error('Moteur fermé.'));

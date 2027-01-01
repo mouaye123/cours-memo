@@ -19,6 +19,7 @@ self.addEventListener('message', async (event) => {
         engine = await createWhisperEngine({
           modelId: m.modelId,
           language: m.language,
+          singleThread: m.singleThread === true,
           onStatus: (status, extra) => post({ type: 'status', status, ...extra }),
         });
         post({ type: 'ready', modelId: m.modelId });

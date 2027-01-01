@@ -194,7 +194,13 @@ export default function Record() {
   const isPaused = rec.phase === 'paused';
   const isFinal = rec.phase === 'finalizing';
   const engineBusy = rec.engine.status !== 'ready' && !rec.audioOnly;
-  const dl = rec.engine.detail && 'progress' in (rec.engine.detail || {}) ? rec.engine.detail.progress : null;
+  // detail est soit un objet de progression {file, progress}, soit un message
+  // d'erreur (chaîne) : ne jamais utiliser `in` sur une chaîne (crash React).
+  const engineDetail = rec.engine.detail;
+  const dl =
+    engineDetail && typeof engineDetail === 'object' && 'progress' in engineDetail
+      ? engineDetail.progress
+      : null;
   const model = modelInfo(settings?.transcription?.modelId);
 
   return (
@@ -340,7 +346,10 @@ function engineLabel(engine, audioOnly, modelLabel) {
     case 'starting':
       return engine.detail?.file ? `Téléchargement du modèle : ${engine.detail.file}` : 'Chargement du modèle…';
     case 'error':
-      return engine.detail || 'Modèle indisponible';
+      // detail est normalement un message texte ; on ignore un éventuel objet.
+      return typeof engine.detail === 'string' && engine.detail
+        ? engine.detail
+        : 'Modèle indisponible';
     default:
       return 'Moteur local';
   }

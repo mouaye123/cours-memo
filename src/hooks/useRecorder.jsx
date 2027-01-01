@@ -230,7 +230,15 @@ export function RecorderProvider({ children }) {
       // Moteur de transcription (préparé en arrière-plan, voir plus bas)
       const rec = new RecognizerClient();
       recRef.current = rec;
-      const applyStatus = () => setEngine({ status: rec.status, detail: rec.statusDetail });
+      const applyStatus = () => {
+        setEngine({ status: rec.status, detail: rec.statusDetail });
+        // Un crash moteur en cours de session bascule l'UI en mode « audio seul »
+        // (l'audio continue d'être sauvegardé ; la retranscription pourra être
+        // relancée depuis la fiche). Un rétablissement (nouvelle tentative ayant
+        // réussi) repasse l'indicateur au vert.
+        if (rec.status === 'error') setAudioOnly(true);
+        else if (rec.status === 'ready') setAudioOnly(false);
+      };
       const unsub = rec.onStatus(applyStatus);
       unsubRef.current = unsub;
       applyStatus();
@@ -299,8 +307,10 @@ export function RecorderProvider({ children }) {
           console.error('Init modèle impossible', e);
           setAudioOnly(true);
           setPrep((p) => ({ ...p, model: `error:${e.message}` }));
+          const reason = e?.message ? ` Détail : ${String(e.message).slice(0, 240)}` : '';
           setSessionError(
-            "Modèle de transcription indisponible (téléchargement impossible). L'enregistrement audio continue : vous pourrez relancer la transcription plus tard depuis la fiche du cours.",
+            `Modèle de transcription indisponible sur cet appareil.${reason} ` +
+              "L'enregistrement audio continue : vous pourrez relancer la transcription plus tard depuis la fiche du cours.",
           );
         });
 

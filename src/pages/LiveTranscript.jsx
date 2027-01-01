@@ -97,7 +97,9 @@ function engineLabelStatic(engine, audioOnly) {
     case 'warming':
       return 'Réchauffement du modèle…';
     case 'error':
-      return engine.detail || 'Modèle indisponible';
+      return typeof engine.detail === 'string' && engine.detail
+        ? engine.detail
+        : 'Modèle indisponible';
     default:
       return 'En attente du modèle…';
   }
